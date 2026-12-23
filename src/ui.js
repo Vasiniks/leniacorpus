@@ -1,4 +1,4 @@
-/* Shared page helpers: catalogue lookup, stains, micrographs, tooltips. */
+/* Shared page helpers: catalogue lookup, colours, micrographs, tooltips. */
 (function () {
   'use strict';
   const { core, describe, data } = LC;
@@ -26,28 +26,32 @@
   const SOURCES = { chan: 'Chan\'s directory', corpus: 'New in Leniacorpus', mine: 'Your specimens' };
   const family = (c) => (c.path && c.path[2] ? c.path[2].replace(/^[A-Z][a-z]? (?=[A-Z])/, '') : 'Unplaced');
 
-  // ---------------------------------------------------------------- stains
-  const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-  const STAINS = {
-    slide: { label: 'Stained slide', stops: [[0, '#f6f7fb'], [0.1, '#f9e3ea'], [0.32, '#ee9db6'], [0.55, '#d4476f'], [0.76, '#74328c'], [1, '#231b45']] },
-    dark: { label: 'Dark field', stops: [[0, '#0c0a1e'], [0.2, '#2c2168'], [0.45, '#8a3c97'], [0.7, '#ea7288'], [0.88, '#ffd0a6'], [1, '#fffaf0']] },
-    classic: { label: 'Classic Lenia', stops: [[0, '#ffffff'], [0.12, '#c9defa'], [0.3, '#3d7be0'], [0.5, '#2fc08a'], [0.68, '#f2dc3d'], [0.85, '#e8632c'], [1, '#8c1222']] },
-    ink: { label: 'Grey', stops: [[0, '#f8f8f9'], [1, '#101014']] },
+  // ---------------------------------------------------------------- colours
+  /* The first three are the palettes of Chan's viewer, digit for digit (0 to 15 per channel): ten flat steps for values
+     from 0 to 1, one colour for exactly 1, then three marks: growth at its peak, near zero, and at its floor. */
+  const CHAN = {
+    blue: ['Blue', '9ff 6df 3bf 09f 38f 67f 96f b4f d2f f0f b05', 'ff0 f70 fb7', [[0, 0.6, 1], [1, 0.05, 0.8], [1, 0.85, 0.1]]],
+    green: ['Green', '9f9 7d7 5b5 3a3 5a3 8a1 b80 d63 f46 f29 907', '0ff 09f 7bf', [[0.2, 0.65, 0.2], [1, 0.15, 0.6], [0.1, 0.6, 1]]],
+    grey: ['Grey', 'ddd ccc bbb aaa 999 888 777 666 555 444 111', '0ff 09f 7bf', [[0.15, 0.45, 0.85], [0.9, 0.35, 0.1], [0.3, 0.65, 0.3]]],
   };
-  for (const k in STAINS) {
-    const st = STAINS[k].stops, lut = (STAINS[k].lut = new Uint8Array(1024));
-    for (let i = 0; i < 256; i++) { const v = i / 255; let j = 1; while (j < st.length - 1 && v > st[j][0]) j++; const [a, A] = st[j - 1], [b, B] = st[j], f = (v - a) / (b - a), p = hex(A), q = hex(B); for (let c = 0; c < 3; c++) lut[i * 4 + c] = Math.round(p[c] + (q[c] - p[c]) * f); lut[i * 4 + 3] = 255; }
+  const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), short = (s) => s.split(' ').map((c) => [...c].map((d) => parseInt(d, 16) * 17));
+  const PALETTES = {};
+  for (const k in CHAN) { const [label, ramp, marks, chan] = CHAN[k], col = short(ramp), lut = new Uint8Array(1024); for (let i = 0; i < 256; i++) lut.set([...col[i === 255 ? 10 : Math.min(9, Math.floor(i / 25.5))], 255], i * 4); PALETTES[k] = { label, steps: 10, lut, zero: [1, 1, 1], marks: short(marks).map((c) => c.map((v) => v / 255)), chan }; }
+  for (const [k, label, stops, chan] of [
+    ['slide', 'Stained slide, smooth ramp', [[0, '#f6f7fb'], [0.1, '#f9e3ea'], [0.32, '#ee9db6'], [0.55, '#d4476f'], [0.76, '#74328c'], [1, '#231b45']], [[0.29, 0.23, 0.62], [0.88, 0.33, 0.5], [0.1, 0.6, 0.62]]],
+    ['dark', 'Dark field, smooth ramp', [[0, '#0c0a1e'], [0.2, '#2c2168'], [0.45, '#8a3c97'], [0.7, '#ea7288'], [0.88, '#ffd0a6'], [1, '#fffaf0']], [[0.4, 0.35, 0.95], [0.95, 0.4, 0.55], [0.15, 0.75, 0.75]]]]) {
+    const lut = new Uint8Array(1024); for (let i = 0; i < 256; i++) { const v = i / 255; let j = 1; while (j < stops.length - 1 && v > stops[j][0]) j++; const [p, P] = stops[j - 1], [q, Q] = stops[j], f = (v - p) / (q - p), A = hex(P), B = hex(Q); for (let c = 0; c < 3; c++) lut[i * 4 + c] = Math.round(A[c] + (B[c] - A[c]) * f); lut[i * 4 + 3] = 255; }
+    PALETTES[k] = { label, steps: 0, lut, zero: [0, 1, 2].map((c) => lut[c] / 255), marks: short(CHAN.blue[2]).map((c) => c.map((v) => v / 255)), chan };
   }
-  const CH = [[0.29, 0.23, 0.62], [0.88, 0.33, 0.5], [0.1, 0.6, 0.62]];
   /* Pattern -> small canvas, one pixel per cell; the empty background is transparent. */
   function raster(cells) {
     const ps = core.decodeCells(cells), w = Math.max(...ps.map((p) => p.w)), ht = Math.max(...ps.map((p) => p.h)), cv = document.createElement('canvas'); cv.width = w + 2; cv.height = ht + 2;
-    const peak = ps.reduce((a, p) => p.data.reduce((b, v) => (v > b ? v : b), a), 0), boost = peak > 0 && peak < 0.3 ? 0.3 / peak : 1, cx = cv.getContext('2d'), img = cx.createImageData(w + 2, ht + 2), lut = STAINS.slide.lut;
+    const peak = ps.reduce((a, p) => p.data.reduce((b, v) => (v > b ? v : b), a), 0), boost = peak > 0 && peak < 0.3 ? 0.3 / peak : 1, cx = cv.getContext('2d'), img = cx.createImageData(w + 2, ht + 2), P = PALETTES.blue, lut = P.lut, level = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : (Math.floor(v * 10) + 1) / 11);
     for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
       const v = ps.map((p) => (x < p.w && y < p.h ? Math.min(1, p.data[y * p.w + x] * boost) : 0)), top = Math.max(...v), o = ((y + 1) * (w + 2) + x + 1) * 4; if (top <= 0) continue;
-      if (ps.length === 1) { const i = Math.round(v[0] * 255) * 4; img.data[o] = lut[i]; img.data[o + 1] = lut[i + 1]; img.data[o + 2] = lut[i + 2]; }
-      else for (let c = 0; c < 3; c++) img.data[o + c] = 247 * v.reduce((a, q, k) => a * (1 - q + q * CH[k][c]), 1);
-      img.data[o + 3] = Math.min(255, top * 1400);
+      if (ps.length === 1) { const i = (v[0] >= 1 ? 255 : Math.floor(Math.floor(v[0] * 10) * 25.5 + 12)) * 4; img.data[o] = lut[i]; img.data[o + 1] = lut[i + 1]; img.data[o + 2] = lut[i + 2]; }
+      else for (let c = 0; c < 3; c++) img.data[o + c] = 255 * v.reduce((a, q, k) => a * (1 + (P.chan[k][c] - 1) * level(q)), 1);
+      img.data[o + 3] = 255;
     }
     cx.putImageData(img, 0, 0); return { cv, w, h: ht };
   }
@@ -62,7 +66,7 @@
   function plate(c, { box, perR } = {}) {
     const [ew, eh] = extentR(c), k = perR || (box * 0.92) / Math.max(ew, eh, box > 60 ? 1.6 : 0.1), w = box || Math.max(8, Math.ceil(ew * k)), ht = box || Math.max(8, Math.ceil(eh * k)), el = h('canvas.plate', { 'aria-hidden': 'true' }), dpr = Math.min(2, devicePixelRatio || 1);
     el.style.width = w + 'px'; el.style.height = ht + 'px';
-    drawQueue.set(el, () => { const r = raster(c.cells), x = el.getContext('2d'); el.width = w * dpr; el.height = ht * dpr; const s = (k / c.rule.R) * dpr; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; const gx = el.getContext('2d'); gx.drawImage(r.cv, (el.width - r.cv.width * s) / 2, (el.height - r.cv.height * s) / 2, r.cv.width * s, r.cv.height * s); });
+    drawQueue.set(el, () => { const r = raster(c.cells), x = el.getContext('2d'); el.width = w * dpr; el.height = ht * dpr; const s = (k / c.rule.R) * dpr; x.imageSmoothingEnabled = s < 1; x.imageSmoothingQuality = 'high'; x.drawImage(r.cv, (el.width - r.cv.width * s) / 2, (el.height - r.cv.height * s) / 2, r.cv.width * s, r.cv.height * s); });
     seen.observe(el); return el;
   }
 
@@ -84,6 +88,6 @@
   const tagChip = (key, extra) => { const t = tagInfo.get(key); return h('a.chip', Object.assign({ href: '#directory-' + key, title: t.rule }, extra), t.label); };
   const pct = (v) => Math.round(v * 100) + '%';
 
-  LC.ui = { $, $$, h, cat, store, byId, linkId, href, tagInfo, SOURCES, family, STAINS, plate, extentR, showTip, hideTip, toast, hoverCard, segmented, tagChip, pct };
+  LC.ui = { $, $$, h, cat, store, byId, linkId, href, tagInfo, SOURCES, family, PALETTES, plate, extentR, showTip, hideTip, toast, hoverCard, segmented, tagChip, pct };
   LC.views = {};
 })();

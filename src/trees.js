@@ -21,11 +21,11 @@
       const close = () => { open.delete(n); draw(); }; joints.push(s('circle', { class: 'joint', cx: X, cy: y, r: 5, tabindex: 0, role: 'button', 'aria-label': `Close a group of ${leaves(n).length}`, onclick: close, onkeydown: (e) => { if (e.key === 'Enter') close(); }, onmousemove: (e) => tipFor(e, n), onmouseleave: ui.hideTip })); return y;
     };
     walk(top); const Ht = rows.length * H + 50, g = s('svg', { viewBox: `0 0 ${W} ${Ht}`, width: W, height: Ht, role: 'group', 'aria-label': 'Likeness tree' });
-    const dx = x(data.meta.delta); g.append(s('line', { x1: dx, x2: dx, y1: 24, y2: Ht - 10, stroke: '#d9486f', 'stroke-dasharray': '3 4' }), s('text', { x: dx, y: 16, 'text-anchor': 'middle', class: 'mut' }, 'same creature to the right of this line'), s('text', { x: X0, y: 16, class: 'mut' }, 'less alike'));
+    const dx = x(data.meta.delta); g.append(s('line', { x1: dx, x2: dx, y1: 24, y2: Ht - 10, stroke: '#d6009e', 'stroke-dasharray': '3 4' }), s('text', { x: dx, y: 16, 'text-anchor': 'middle', class: 'mut' }, 'same creature to the right of this line'), s('text', { x: X0, y: 16, class: 'mut' }, 'less alike'));
     rows.forEach((n, i) => {
       const y = i * H + 34, mid = y + H / 2, L = leaves(n).map((q) => C[q]), one = L.length === 1, go = one ? () => { location.hash = ui.href(L[0]); } : () => { open.add(n); ui.hideTip(); draw(); };
       const line = s('g', { class: 'line', tabindex: 0, role: one ? 'link' : 'button', onclick: go, onkeydown: (e) => { if (e.key === 'Enter') go(); }, onmousemove: (e) => (one ? ui.showTip(e, ...ui.hoverCard(L[0])) : tipFor(e, n)), onmouseleave: ui.hideTip }, s('rect', { class: 'hit', x: X1 - 4, y, width: W - X1, height: H }));
-      if (!one) line.append(s('path', { d: `M${x(height(n))} ${mid}L${X1 - 4} ${mid - 9}V${mid + 9}Z`, fill: '#d9d5ec' }));
+      if (!one) line.append(s('path', { d: `M${x(height(n))} ${mid}L${X1 - 4} ${mid - 9}V${mid + 9}Z`, fill: '#cfe3f8' }));
       const mids = one ? L : [0, 0.25, 0.5, 0.75].slice(0, Math.min(4, L.length)).map((q) => L[Math.floor(q * L.length)]);
       mids.forEach((c, j) => { const fo = s('foreignObject', { x: X1 + 4 + j * 34, y: y + 1, width: 32, height: 32 }); fo.append(ui.plate(c, { box: 32 })); line.append(fo); }); const tx = X1 + 14 + (one ? 1 : 4) * 34;
       if (one) line.append(s('text', { class: 'sp', x: tx, y: mid + 5 }, L[0].name + (L[0].source === 'corpus' ? '  (new)' : '')));

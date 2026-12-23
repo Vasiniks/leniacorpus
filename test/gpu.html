@@ -1,16 +1,25 @@
 <!doctype html><meta charset="utf-8"><title>GPU parity</title><canvas id="c" width="256" height="256"></canvas><pre id="out">running</pre>
 <script src="reference.js"></script><script src="../src/core.js"></script><script src="../src/gpu.js"></script>
 <script>
-/* Compares the GPU engine with the CPU engine after 20 steps of each reference rule, then times it. */
+/* Compares the GPU engine with the CPU engine on each reference rule: the field after some steps,
+   and the measurements (centre of mass, growth, axis, ...) taken from it. Then times a step. */
 (async () => {
-  const refs = LC_REFERENCE, e = LC.createEngine(document.getElementById('c')), out = { engine: e.kind, rows: [], speed: {} };
-  for (const r of refs) {
-    const rule = LC.core.normaliseRule(r.params), sim = new LC.core.Sim(r.N, rule); sim.place(LC.core.decodeCells(r.cells));
-    e.resize(r.N); e.setRule(rule); e.setField(sim.A); for (let i = 0; i < r.steps; i++) sim.step(); e.step(r.steps);
-    const f = e.getField(); let w = 0; sim.A.forEach((a, c) => a.forEach((v, i) => { w = Math.max(w, Math.abs(v - f[c][i])); })); out.rows.push([r.code, r.name, r.N, rule.C, rule.kernels.length, +w.toExponential(2)]);
-  }
-  const rule = LC.core.normaliseRule(refs[0].params);
-  for (const N of [128, 256, 512]) { const s = new LC.core.Sim(N, rule); s.place(LC.core.decodeCells(refs[0].cells)); e.resize(N); e.setRule(rule); e.setField(s.A); e.step(20); e.finish(); let t = performance.now(); e.step(300); e.finish(); out.speed[N] = +((performance.now() - t) / 300).toFixed(3) + ' ms/step'; }
+  const core = LC.core, refs = LC_REFERENCE, e = LC.createEngine(document.getElementById('c')), out = { engine: e.kind, rows: [], speed: {} }, cpu = new LC.engines.CPU(document.createElement('canvas'));
+  const stats = (ref) => new Promise((ok) => { e.requestStats(ref, ok); const t = setInterval(() => { e.poll(); if (!e.pending) clearInterval(t); }, 2); });
+  const check = async (r, N) => {
+    const rule = core.normaliseRule(r.params), sim = new core.Sim(N, rule); sim.place(core.decodeCells(r.cells));
+    e.resize(N); e.setRule(rule); e.setField(sim.A); for (let i = 0; i < r.steps; i++) sim.step(); e.step(r.steps);
+    const f = e.getField(); let w = 0; sim.A.forEach((a, c) => a.forEach((v, i) => { w = Math.max(w, Math.abs(v - f[c][i])); }));
+    e.stale = true; const ref = [N / 2, N / 2], a = await stats(ref); cpu.N = N; cpu.sim = null; cpu.setRule(rule); cpu.setField(f); const b = cpu.stats(ref); let sw = 0, worst = '';
+    for (const k in b) { const d = k === 'axis' ? Math.abs(Math.sin(a[k] - b[k])) * (b.major - b.minor) : Math.abs(a[k] - b[k]) / (1 + Math.abs(b[k])); if (!(d <= sw)) { sw = d; worst = k; } }
+    out.rows.push([r.code, r.name, N, rule.C, rule.kernels.length, +w.toExponential(2), +sw.toExponential(2), worst]);
+  };
+  for (const r of refs) await check(r, r.N); await check(refs[0], 512); await check(refs[0], 1024);
+  // Three channels and nine kernels, which no catalogue entry uses but a pasted rule may.
+  const three = { code: 'C3K9', name: 'three channels', steps: 10, cells: [0, 1, 2].map(() => [].concat(refs[0].cells)[0]), params: { R: 13, T: 10, kernels: Array.from({ length: 9 }, (_, i) => ({ b: [1], m: 0.14 + 0.004 * i, s: 0.015 + 0.001 * i, h: 0.3 + 0.1 * (i % 4), r: 1 - 0.05 * (i % 3), kn: 1, gn: 1, c: [i % 3, (i / 3) | 0] })) } };
+  await check(three, 256);
+  const rule = core.normaliseRule(refs[0].params);
+  for (const N of [128, 256, 512, 1024]) { const s = new core.Sim(N, rule); s.place(core.decodeCells(refs[0].cells)); e.resize(N); e.setRule(rule); e.setField(s.A); e.step(20); e.finish(); const ts = []; for (let k = 0; k < 5; k++) { const t = performance.now(); e.step(150); e.finish(); ts.push((performance.now() - t) / 150); } ts.sort((a, b) => a - b); out.speed[N] = +ts[2].toFixed(3); }
   window.result = out; document.getElementById('out').textContent = JSON.stringify(out, null, 1);
-})().catch((x) => { window.result = { error: String(x.stack) }; });
+})().catch((x) => { window.result = { error: String(x.stack || x) }; });
 </script>

@@ -10,7 +10,7 @@ Open `index.html` in a browser. There is nothing to install or build.
 |---|---|
 | `index.html`, `src/` | The site. Plain scripts, no framework. |
 | `src/core.js` | Rules, pattern format, scaling, and the reference simulator. Used by the site and by the search. |
-| `src/gpu.js` | The WebGL2 simulator, with a fallback to `core.js`. |
+| `src/gpu.js` | The WebGL2 simulator, with a fallback to `core.js`. Also measures position, size and growth. |
 | `src/measure.js` | The definition of a creature and of every trait. All thresholds are in `K` at the top. |
 | `src/describe.js` | Trait tags and the naming scheme. |
 | `data/catalogue.js` | The generated catalogue. |
@@ -18,6 +18,10 @@ Open `index.html` in a browser. There is nothing to install or build.
 | `tools/` | Measuring, calibration, search, scale tests and the catalogue build. |
 
 Definitions, thresholds and test results are on the site's Methods page.
+
+## Keys in Observe
+
+Space play or pause, `.` step, `R` restart, `F` follow, `V` change the main view, `+` and `-` zoom, `[` and `]` previous and next creature, `/` search.
 
 ## Rebuild or extend the catalogue
 
@@ -33,7 +37,7 @@ node tools/build-catalogue.js 300       # write data/catalogue.js with up to 300
 npm test
 ```
 
-`test/gpu.html` compares the GPU simulator with the reference one in your browser.
+`test/gpu.html` compares the GPU simulator and its measurements with the reference ones in your browser, and times a step.
 
 ## Credits
 
