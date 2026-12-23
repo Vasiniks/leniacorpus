@@ -1,0 +1,84 @@
+/* Variation operators for the search. Each returns { op, rule, patterns }. */
+const core = require('../src/core.js');
+
+const lerpKernel = (k) => Object.assign({}, k, { b: k.b.slice(), c: k.c.slice() });
+const copyRule = (r) => ({ R: r.R, T: r.T, C: r.C, kernels: r.kernels.map(lerpKernel) });
+const clampB = (v) => Math.min(1, Math.max(0, Math.round(v * 12) / 12));
+const round = (v, d = 5) => +v.toFixed(d);
+function fixB(b) { while (b.length > 1 && b[b.length - 1] === 0) b.pop(); const m = Math.max(...b); return m > 0 ? b.map((v) => (m < 1 ? v / m : v)).map(clampB) : [1]; }
+
+/* Mean potential of `patterns[c0]` under kernel k, weighted by the field in channel c1:
+   centres a new growth function on what the body actually feels. */
+function feltPotential(rule, patterns, k) {
+  const N = core.gridFor(patterns, rule.R, 1), sim = new core.Sim(N, { R: rule.R, T: rule.T, C: rule.C, kernels: [k] });
+  sim.place(patterns);
+  const S = sim.re.length, re = new Float64Array(S), im = new Float64Array(S), U = new Float64Array(N * N);
+  sim.fft.forward(sim.A[k.c[0]], re, im);
+  for (let i = 0; i < S; i++) { re[i] *= sim.spectra[0][i]; im[i] *= sim.spectra[0][i]; }
+  sim.fft.inverse(re, im, U);
+  let a = 0, b = 0; const W = sim.A[k.c[1]]; for (let i = 0; i < U.length; i++) { a += W[i] * U[i]; b += W[i]; }
+  return b ? a / b : 0;
+}
+const jitter = (rule, u, a, b) => rule.kernels.forEach((k) => { k.m = round(k.m * Math.exp(a * u.normal())); k.s = round(k.s * Math.exp(b * u.normal())); });
+
+function merge(p, q, dx, dy) {
+  const x0 = Math.min(-p.w / 2, dx - q.w / 2), y0 = Math.min(-p.h / 2, dy - q.h / 2), x1 = Math.max(p.w / 2, dx + q.w / 2), y1 = Math.max(p.h / 2, dy + q.h / 2);
+  const w = Math.ceil(x1 - x0) + 1, h = Math.ceil(y1 - y0) + 1, data = new Float64Array(w * h);
+  const put = (r, ox, oy) => { ox = Math.round(ox); oy = Math.round(oy); for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const X = x + ox, Y = y + oy; if (X >= 0 && Y >= 0 && X < w && Y < h) data[Y * w + X] = Math.min(1, data[Y * w + X] + r.data[y * r.w + x]); } };
+  put(p, -p.w / 2 - x0, -p.h / 2 - y0); put(q, dx - q.w / 2 - x0, dy - q.h / 2 - y0);
+  return { w, h, data };
+}
+const pad = (ps) => { const w = Math.max(...ps.map((p) => p.w)), h = Math.max(...ps.map((p) => p.h)); return ps.map((p) => { if (p.w === w && p.h === h) return p; const d = new Float64Array(w * h), ox = (w - p.w) >> 1, oy = (h - p.h) >> 1; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) d[(y + oy) * w + x + ox] = p.data[y * p.w + x]; return { w, h, data: d }; }); };
+
+const OPS = {
+  drift(rule, ps, u) { jitter(rule, u, 0.06, 0.08); return ps; },
+  leap(rule, ps, u) { jitter(rule, u, 0.18, 0.2); return ps; },
+  shell(rule, ps, u) {
+    const k = u.pick(rule.kernels), i = Math.floor(u() * k.b.length), t = u();
+    if (t < 0.6) k.b[i] = clampB(k.b[i] + (u() < 0.5 ? -1 : 1) * (1 + Math.floor(u() * 3)) / 12);
+    else if (t < 0.85 && k.b.length < 4) k.b.splice(Math.floor(u() * (k.b.length + 1)), 0, clampB(u()));
+    else if (k.b.length > 1) k.b.splice(i, 1);
+    k.b = fixB(k.b); jitter(rule, u, 0.05, 0.05); return ps;
+  },
+  colony(rule, ps, u) { // two bodies placed close enough to interact
+    const ext = Math.max(ps[0].w, ps[0].h), a = u() * 2 * Math.PI, d = ext * (0.35 + 0.6 * u()), turn = u() < 0.4 ? 0 : u() * 2 * Math.PI;
+    if (u() < 0.5) jitter(rule, u, 0.03, 0.03);
+    return ps.map((p) => merge(p, turn ? core.rotatePattern(p, turn) : p, d * Math.cos(a), d * Math.sin(a)));
+  },
+  cut(rule, ps, u) { // remove one side and let the rest regrow
+    const a = u() * 2 * Math.PI, o = (u() - 0.35) * 0.6; jitter(rule, u, 0.04, 0.05);
+    return ps.map((p) => ({ w: p.w, h: p.h, data: p.data.map((v, i) => (((i % p.w) / p.w - 0.5) * Math.cos(a) + (Math.floor(i / p.w) / p.h - 0.5) * Math.sin(a) > o ? 0 : v)) }));
+  },
+  swell(rule, ps, u) { jitter(rule, u, 0.04, 0.04); const f = 0.75 + 0.9 * u(); return ps.map((p) => core.resample(p, f)); }, // same rule, body of a different size
+  layer(rule, ps, u) { // one more kernel acting on the same field
+    if (rule.kernels.length >= 6) return null;
+    const c = [Math.floor(u() * rule.C), Math.floor(u() * rule.C)], b = Array.from({ length: 1 + Math.floor(u() * 3) }, () => clampB(u()));
+    const k = { b: fixB(b), m: 0.1, s: 0.02, h: round(0.1 + 0.6 * u(), 2), r: round(0.4 + 0.6 * u(), 2), kn: 1, gn: 1, c };
+    const felt = feltPotential(rule, ps, k); if (!(felt > 0.01)) return null;
+    k.m = round(felt * Math.exp(0.2 * u.normal())); k.s = round(k.m * (0.1 + 0.2 * u())); rule.kernels.push(k); return ps;
+  },
+  symbiosis(rule, ps, u) { // a second species in its own channel, coupled both ways
+    if (rule.C !== 1 || rule.kernels.length > 2) return null;
+    const own = rule.kernels.map(lerpKernel); own.forEach((k) => { k.c = [1, 1]; k.m = round(k.m * Math.exp(0.04 * u.normal())); k.s = round(k.s * Math.exp(0.05 * u.normal())); });
+    const ext = Math.max(ps[0].w, ps[0].h), a = u() * 2 * Math.PI, d = ext * 0.35 * u(), q = core.rotatePattern(ps[0], u() < 0.5 ? 0 : u() * 2 * Math.PI);
+    const blank = (p) => ({ w: p.w, h: p.h, data: new Float64Array(p.w * p.h) });
+    const out = pad([merge(ps[0], blank(q), d * Math.cos(a), d * Math.sin(a)), merge(blank(ps[0]), q, d * Math.cos(a), d * Math.sin(a))]);
+    rule.C = 2; rule.kernels.push(...own);
+    for (const c of [[0, 1], [1, 0]]) {
+      const k = { b: fixB(Array.from({ length: 1 + Math.floor(u() * 2) }, () => clampB(u()))), m: 0.1, s: 0.02, h: round(0.05 + 0.35 * u(), 2), r: round(0.5 + 0.5 * u(), 2), kn: 1, gn: 1, c };
+      const felt = feltPotential(rule, out, k); if (!(felt > 0.005)) return null;
+      k.m = round(felt * Math.exp(0.2 * u.normal())); k.s = round(k.m * (0.12 + 0.25 * u())); rule.kernels.push(k);
+    }
+    return out;
+  },
+};
+const WEIGHTS = [['drift', 3], ['leap', 2], ['shell', 3], ['colony', 3], ['cut', 1], ['swell', 1.5], ['layer', 3], ['symbiosis', 2.5]];
+
+function mutate(parent, _mate, u) {
+  const rule = copyRule(core.normaliseRule(parent.rule)); let patterns = core.decodeCells(parent.cells);
+  let t = u() * WEIGHTS.reduce((a, w) => a + w[1], 0), op = 'drift';
+  for (const [name, w] of WEIGHTS) { if ((t -= w) < 0) { op = name; break; } }
+  patterns = OPS[op](rule, patterns, u);
+  return patterns && { op, rule, patterns };
+}
+module.exports = { mutate, OPS };

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leniacorpus</title>
+<meta name="claude:search" content="A field guide to Lenia, a continuous cellular automaton of artificial life. Watch creatures move in a live simulator, change their rules and scale, browse a directory of known and newly found species, and explore trees of likeness and tables of shared traits. Also known as artificial life explorer, Lenia creature catalogue.">
+<meta name="description" content="A field guide to the creatures of Lenia: simulator, directory, trees and shared traits.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f3c3d2'/%3E%3Ccircle cx='17' cy='15' r='9' fill='%23d9486f'/%3E%3Ccircle cx='19' cy='13' r='4.5' fill='%23231b45'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="mark" href="#observe">Leniacorpus</a>
+  <nav aria-label="Sections">
+    <a href="#observe" data-view="observe">Observe</a>
+    <a href="#directory" data-view="directory">Directory</a>
+    <a href="#trees" data-view="trees">Trees</a>
+    <a href="#traits" data-view="traits">Traits</a>
+    <a href="#methods" data-view="methods">Methods</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <section id="view-observe" class="view" hidden></section>
+  <section id="view-directory" class="view" hidden></section>
+  <section id="view-trees" class="view" hidden></section>
+  <section id="view-traits" class="view" hidden></section>
+  <section id="view-methods" class="view" hidden></section>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Leniacorpus runs its simulations in your browser, so it needs JavaScript.</noscript>
+<script src="data/catalogue.js"></script>
+<script src="src/core.js"></script>
+<script src="src/measure.js"></script>
+<script src="src/describe.js"></script>
+<script src="src/gpu.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/observe.js"></script>
+<script src="src/directory.js"></script>
+<script src="src/trees.js"></script>
+<script src="src/traits.js"></script>
+<script src="src/methods.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
