@@ -1,0 +1,123 @@
+{
+ "tried": 94144,
+ "finds": [
+  {
+   "id": "bred-1",
+   "kind": "expander",
+   "op": "bred",
+   "name": "crescens",
+   "means": "growing",
+   "note": "Its glider is the one fired by Mother ship, a three-channel pattern by Bert Chan, cut down here to its one channel. Three kernels that only dense bodies feel were added and bred.",
+   "opt": {
+    "N": 512,
+    "time": 10000,
+    "quick": 2000,
+    "span": 2000
+   },
+   "rule": {
+    "R": 15,
+    "T": 1.4,
+    "kernels": [
+     {
+      "b": [
+       1
+      ],
+      "m": 0.16589129842244982,
+      "s": 0.06224887649476369,
+      "h": 0.10606671487857533,
+      "r": 0.5741410105360563,
+      "kn": 2,
+      "gn": 2,
+      "c": [
+       0,
+       0
+      ]
+     },
+     {
+      "b": [
+       1
+      ],
+      "m": 0.09863490678986503,
+      "s": 0.148646666040594,
+      "h": 0.7915525345440215,
+      "r": 0.6688922261528385,
+      "kn": 2,
+      "gn": 2,
+      "c": [
+       0,
+       0
+      ]
+     },
+     {
+      "b": [
+       1
+      ],
+      "m": 0.26563127895809163,
+      "s": 0.04887247111908295,
+      "h": 0.8264829093174042,
+      "r": 0.49190581940992684,
+      "kn": 2,
+      "gn": 2,
+      "c": [
+       0,
+       0
+      ]
+     },
+     {
+      "b": [
+       0.95464,
+       0.82471
+      ],
+      "m": 0.4478803674754398,
+      "s": 0.10207853108570517,
+      "h": 0.735938815450483,
+      "r": 0.8811985211750631,
+      "kn": 2,
+      "gn": 2,
+      "c": [
+       0,
+       0
+      ]
+     },
+     {
+      "b": [
+       0.69427,
+       0.41482,
+       0.99259
+      ],
+      "m": 0.7574840202100448,
+      "s": 0.23418472327467602,
+      "h": 0.12556489955487843,
+      "r": 0.8984297858774919,
+      "kn": 2,
+      "gn": 2,
+      "c": [
+       0,
+       0
+      ]
+     },
+     {
+      "b": [
+       0.09479,
+       0.48196,
+       0.98767
+      ],
+      "m": 0.2767283308699956,
+      "s": 0.032573545576306796,
+      "h": 0.24340590187524405,
+      "r": 0.5645721820440928,
+      "kn": 2,
+      "gn": 2,
+      "c": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "cells": [
+    "7$49.M$48.F.2yOrM8.DA$47.tV5yO.qJ4.qTtPsCsLT$47.5yO6.qQ2yOyLxBxX$38.uTqVqOpG6.4yOpQ6.5yOA$37.rLyOtO2yOuH6.4yO6.5yOtV$37.sJ4yO7.5yO5.4yO2.vD14.qRyOqH$37.5yO7.4yO5.4yO16.2yOrOvMqG$37.6yO7.2yO6.4yO5.AUqVtW6.wJ2yOyCwSyO$36.yO3.4yO7.pR6.3yO6.2yOrJsWrD6.qG5yO$40.4yO15.vJ7.5yOrS6.3yOuEyO$40.2yOuCyO23.tX4yOtR5.yEyOvP$41.pP2yO13.pAqJ9.3yO6.3yOyN$33.yOpV12.uC4yO5.3yO7.4yO6.yOtG2yO$32.yFyOrI10.8yO4.4yOsV5.4yO6.NyOwJyO$30.vQ.uE2yOvM9.8yO4.5yO4.5yO6.2yO$31.qEwD6yO7.7yO4.5yO4.5yO6.tXrC6.2yOtCsD$31.yC7yO8.yK4yO5.5yO5.vGWtW6.tVyO7.3yOqO$31.xFyOsBwP4yOyA17.5yO13.qB2yO6.D5yO$31.J4.X2yO20.rT15.3yO6.6yO$41.yOxQ31.4yOwK4.5yO$40.5yO21.L6.5yO5.4yO$40.7yO5.3yOuT7.5yO4.6yO5.xB3yO$40.7yO4.5yO5.yB6yO4.6yO5.wNyMyO6.J$30.2yO9.6yO4.6yO4.7yO4.5yO15.2yOpF$30.6yOvL6.4yO4.6yO4.7yO6.2yO15.3yOsA$29.rR7yO14.6yO4.xT5yO23.6yO$29.8yO15.5yO24.3yO5.7yO$30.7yO43.5yO4.5yO2.pX$30.tB4.G34.3yO6.6yO4.4yO$42.uX3yO23.5yO4.6yO5.3yOC$39.8yO4.pM7.4yO6.5yO4.6yO5.NyO7.vT$38.9yO3.4yO5.5yO5.5yO4.5yO15.2yOtGsAG$38.8yO4.5yO4.6yO4.5yO5.3yO16.3yOyM$28.vKwK8.pA5yOvD4.I5yO4.6yO4.5yO15.Q7.5yO$27.rV8yO14.5yO5.5yO5.3yO14.4yO4.7yOvM$26.qAvF7yOsH14.5yO6.3yO22.5yO3.uA5yO.JyO$26.pWtE7yO16.3yO31.6yO3.qG4yO$27.qQ6yOrN41.4yO4.6yO5.3yO$28.2yO36.3yO6.5yO4.5yO16.W$38.uV9yO9.2yO6.4yO5.6yO4.4yO17.rF2yO$37.pS12yO5.5yO5.5yO4.6yO4.4yO17.3yOpJrG$37.5yOL2.6yO4.6yO4.5yO4.5yO16.2yO5.6yORV$37.4yO5.5yO4.6yO4.5yO4.4yO15.4yOtO3.8yO$31.pJqU3.rX2yOqC7.4yO4.6yO4.5yO5.2yO14.6yOqV3.yOvE6yO$30.wG4yOyKyMxI10.3yO5.4yO6.3yO21.7yO5.3yOK.CvD$29.pEvM6yO45.3yO4.7yO7.yO$29.WsOrRxQ3yOpK44.5yO3.5yOrP$29.pDxD3yOxX37.3yO5.6yO4.3yO$29.TyOyMvN7.7yO5.3yO7.3yO6.4yOR3.yK5yO$30.GqK8.7yO4.5yO5.5yO5.5yO3.rM5yO13.vF3yOL$40.7yO4.6yO4.5yO4.5yOrK4.4yO13.6yO4.qAyOA$30.Q2yO8.6yO4.6yO4.5yO4.5yO6.2yO13.7yO3.yOuJpCqMB6.pI$30.wM3yO8.4yO5.6yO4.5yO4.5yO13.3yO5.6yO4.yOrC.yFyO2.yA3.O$33.wRyO18.3yO6.4yO5.3yO13.5yO4.5yO5.2yOwB2yO3.uK5yO$32.pA3yOsD26.2yO21.yF6yO4.3yO6.4yO5.6yO$30.9yO47.yL6yO12.qC3yO6.3yOH.yO$30.wM4.5yO37.5yO5.6yO13.2yOuL6.3yO$35.pW5yO4.6yO7.3yO7.2yO6.7yO5.4yO14.2yOpE5.4yO2.xQ$28.MpB6.5yO4.7yO4.6yO5.4yO5.7yO23.2yO6.tFyK4yOrV$27.IyOvN7.4yO4.7yO3.7yO5.4yOsX4.7yO13.3yOvD6.2yOP6.rI.yMyO$27.qC2yO15.6yOyJ3.7yO5.5yO5.5yO13.6yO5.3yO$27.vR3yO15.4yO5.6yO6.5yO23.6yO5.3yOpC$26.wT6yO34.5yO14.4yO5.6yOxF4.4yOqAA$26.8yO33.5yO13.6yO5.6yO4.yOxFxByOsW$29.5yO4.5yO25.3yO14.7yO6.yM2yO4.DyOuVuEyDqN$30.4yO4.6yO32.3yO6.7yO13.yCyO.LwN$31.2yO5.6yO5.5yO5.5yO11.6yO4.6yOvU17.sJ$21.3yO14.6yO4.7yO3.7yO10.7yO27.pK$21.3yOqI14.5yO4.7yO3.6yO11.7yO18.N$20.6yO14.2yO6.7yO3.6yO4.3yO5.6yO11.qO3yOrXqRwVyO$19.8yO5.2yOG14.5yO5.4yO5.4yO6.3yO12.7yOsR$22.5yO4.5yO31.5yO21.7yOpO$23.4yO4.5yO31.5yO12.W4yO4.uA6yOqA$17.yO6.2yOyE4.6yO6.3yO21.5yO12.6yO5.sRqVrHvXxVrP$16.vSyO14.5yO5.5yO20.5yO12.7yO$14.tGuQ2yO14.5yO4.6yO5.3yO4.4yO5.3yO5.4yO4.7yO$14.4yOuO14.3yO5.6yO4.5yO3.5yO11.5yOyM4.5yO$13.pI6yO6.2yO13.5yO5.5yO2.6yO11.6yO$15.uT5yO4.4yO12.4yO5.6yO3.5yO11.6yO13.xSyO$16.5yO4.5yO13.tH6.uE4yO5.3yO12.5yO13.xW4yOpS2yO$17.4yO4.5yO7.rL13.3yO14.3yO5.3yO14.8yO$17.2yO6.5yO5.4yO27.6yO12.2yO7.7yOtR$12.yO13.4yO5.5yO25.7yO11.6yO5.6yO$12.B13.4yO4.6yO5.4yO16.6yO12.7yO8.2yO$9.5yO13.2yO5.6yO4.7yO6.3yO5.5yO13.7yO9.yO$8.yOuJ4yO8.pC11.5yO5.7yO5.5yO5.3yO6.4yO5.6yO$8.sK2.3yOvD5.4yO11.3yO6.7yO4.6yOqH12.5yO6.4yO$11.yD2yOtC5.4yOyN20.5yO5.6yOvO12.6yO$8.xE2.4yO5.4yOrI5.2yOvB22.6yO13.6yO13.yO4.yO$9.yAvP4yO5.4yO5.tH.rMyO22.5yO14.5yO12.8yO$10.3yOOyO4.sL4yO5.4yO6.3yO15.yG7.4yO5.yI4yO12.8yOQ$11.pGQ.tFrR3.4yOuK5.4yO5.5yO22.5yO13.3yO6.7yOO$18.VpMrKyFyOqV5.4yO5.5yO6.3yO12.sO6yO11.5yO5.7yO$22.xW6.3yO6.5yO5.5yO12.6yO11.6yO9.yHwV$29.3yO6.5yO4.6yO6.2yO5.5yO11.6yO$27.tK4yO6.5yO4.6yO5.4yO5.3yO5.2yO6.5yO$27.5yOuG6.E2yO5.6yO4.5yO12.4yO5.5yO$28.yOpBLyOsI15.4yO4.uU5yOqQ11.5yO5.wT2yO$28.xEpG.yO24.6yO12.5yO12.4yOrQqNyO$30.sEyO24.5yO13.5yO11.8yO$37.3yO26.3yO5.5yO11.8yOT$35.rJ5yO3.4yO17.5yO4.4yO13.6yOxS$33.8yO2.I5yO16.5yO5.3yO5.4yO8.xLyOA$33.7yOC3.6yO5.yE2yO7.4yOyJ13.5yO9.yO$35.3yO7.5yO5.4yO6.4yO13.6yO9.yO$34.rRyOA9.4yOsU4.4yO6.3yOtT13.5yOpA$34.2yO11.4yO4.4yO5.4yOX6.2yO5.5yO$47.pC2yOpK4.uQ3yO5.5yO5.4yO4.4yO10.2yO$37.yO9.tLyO6.5yO3.tXsT2.tIyO5.4yO5.2yO6.7yO$37.yNvUrJU6.wWyO6.2yOyA2yOtGU12.4yO12.7yO$37.L2.yOuG4.qG.qP6.qIvWsKpQ14.5yO11.8yOpB$39.2yOpQ2.yEyOxL25.5yO13.5yOsH2yO$37.rV3yOtItGxVyO.rD25.5yO7.2yO5.2yO4.sT$37.E2yOuVpOwL2yO28.ItW2yO5.4yO$38.pTyOsVtMuK2yO30.wUH5.4yOpD$39.yOwDvNyNyOvT37.4yO$39.FxSyOyF38.4yO10.wLF$80.5yO7.yOxPH.D$80.5yO5.tJ5yOrX$81.yO.2yO4.pGxF6yO$81.qJ.qEyOqQ2.pByOuG2yOvMsI2yO$88.yOJ2yO3.yByO$90.NyE3.yOqO$91.yOvOvIyOxI!"
+   ]
+  }
+ ]
+}

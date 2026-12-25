@@ -46,7 +46,7 @@
     return HEAD + (grow ? outs(2) : outs(lo)) + `
   uniform sampler2D ${first ? 'src0' : Array.from({ length: li }, (_, i) => 'src' + i).join(', ')}; uniform int N, S, axis; uniform float dir;
   ${mul ? `uniform sampler2D ${Array.from({ length: lo }, (_, i) => 'ker' + i).join(', ')}; uniform ivec4 from[4];` : ''}
-  ${grow ? `uniform sampler2D A; uniform int n, sel; uniform float dt; uniform vec4 par[16]; uniform ivec2 kind[16]; uniform vec3 hsum; ${GROWTH}` : ''}
+  ${grow ? `uniform sampler2D A; uniform int n, sel, wall; uniform float dt; uniform vec4 par[16]; uniform ivec2 kind[16]; uniform vec3 hsum; ${GROWTH}` : ''}
   // Unrolled, so the texture reads overlap instead of waiting for each other.
   vec4 turn(vec4 v, float c, float s){ return vec4(c*v.x - s*v.y, c*v.y + s*v.x, c*v.z - s*v.w, c*v.w + s*v.z); }
   void main(){
@@ -58,7 +58,7 @@
     ${each(lo, (g) => `{ vec4 k = texelFetch(ker${g},p,0)*w; vec2 a=k.x*F[from[${g}].x], b=k.y*F[from[${g}].y], u=k.z*F[from[${g}].z], v=k.w*F[from[${g}].w]; o${g} = vec4(a.x-b.y, a.y+b.x, u.x-v.y, u.y+v.x); }`)}`
     : grow ? `vec4 U[4]; ${each(4, (l) => `U[${l}] = ${l < li ? 'x' + l : 'vec4(0.)'};`)}
     vec3 D = vec3(0.); for(int k=0;k<n;k++){ vec4 z=par[k]; D[kind[k].y] += z.z*g(kind[k].x, U[k/4][k%4], z.x, z.y); }
-    D /= max(hsum, vec3(1e-9)); vec3 a = texelFetch(A,p,0).rgb; o0 = vec4(clamp(a + dt*D, 0., 1.), 1.); o1 = vec4(D, U[sel/4][sel%4]);`
+    D /= max(hsum, vec3(1e-9)); vec3 a = texelFetch(A,p,0).rgb; o0 = vec4(any(lessThan(p, ivec2(wall))) || any(greaterThanEqual(p, ivec2(N - wall))) ? vec3(0.) : clamp(a + dt*D, 0., 1.), 1.); o1 = vec4(D, U[sel/4][sel%4]);`
     : each(lo, (l) => `o${l} = x${l};`)} }`;
   }
   // Sums over blocks of cells: mass, first and second moments, the same for growth, and the furthest cells.
@@ -183,12 +183,13 @@
       for (const q of this.passes) {
         const u = this.use(q.g); gl.uniform1i(u.S, q.S); gl.uniform1i(u.axis, q.axis); gl.uniform1f(u.dir, q.dir);
         for (let l = 0; l < (q.first ? 1 : q.li); l++) this.bind(q.g, 'src' + l, from[l]); if (q.mul) this.Kt.forEach((K, g) => this.bind(q.g, 'ker' + g, K));
-        if (q.grow) { this.bind(q.g, 'A', this.A); gl.uniform1f(u.dt, dt); gl.uniform1i(u.sel, this.sel); this.target([this.B, this.G]); } else this.target(to.slice(0, q.lo));
+        if (q.grow) { this.bind(q.g, 'A', this.A); gl.uniform1f(u.dt, dt); gl.uniform1i(u.sel, this.sel); gl.uniform1i(u.wall, this.wall || 0); this.target([this.B, this.G]); } else this.target(to.slice(0, q.lo));
         gl.drawArrays(gl.TRIANGLES, 0, 3); from = to; to = to === this.t0 ? this.t1 : this.t0;
       }
       this.stale = false;
     }
-    step(n = 1) { for (let i = 0; i < n; i++) { this.advance(1 / this.rule.T); const t = this.A; this.A = this.B; this.B = t; this.gen++; } this.version++; }
+    /* A thin absorbing edge can shave the front off a small glider and leave the rest stuck there, so every 32nd step clears a strip five times as wide. */
+    step(n = 1) { const w = this.wall; for (let i = 0; i < n; i++) { this.wall = this.gen % 32 ? w : 5 * w; this.advance(1 / this.rule.T); const t = this.A; this.A = this.B; this.B = t; this.gen++; } this.wall = w; this.version++; }
     /* After an edit there is no growth yet, so work it out without moving time. */
     refresh() { if (this.stale) this.advance(0); }
     /* views: [{ what, x, y, w, h (pixels, from the top left), cx, cy, span (cells), angle, smooth, edges, grid }] */
@@ -228,10 +229,10 @@
     setField(chs) { chs.forEach((a, c) => this.sim.A[c].set(a)); this.G = null; this.version++; }
     getField() { return this.sim.A.map((a) => a.slice()); }
     setColours(p) { this.palette = p; this.version++; }
-    step(n = 1) { for (let i = 0; i < n; i++) this.sim.step(); this.G = null; this.version++; }
+    step(n = 1) { for (let i = 0; i < n; i++) { this.sim.step(); if (this.wall) { const N = this.N, w = this.wall * (this.sim.gen % 32 ? 1 : 5); this.sim.A.forEach((a) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (x < w || y < w || x >= N - w || y >= N - w) a[y * N + x] = 0; }); } } this.G = null; this.version++; }
     refresh() {
       if (this.G) return; const s = this.sim, n = this.N * this.N; this.G = s.A.map(() => new Float64Array(n)); s.A.forEach((A, c) => s.fft.forward(A, s.specs[c].re, s.specs[c].im, 0, this.N));
-      s.rule.kernels.forEach((k, i) => { const F = s.specs[k.c[0]], K = s.spectra[i], D = this.G[k.c[1]], w = k.h / s.hsum[k.c[1]], f = core.growthFn[k.gn]; for (let j = 0; j < K.length; j++) { s.re[j] = F.re[j] * K[j]; s.im[j] = F.im[j] * K[j]; } s.fft.inverse(s.re, s.im, s.U, 0, this.N); if (i === this.sel) this.sum = s.U.slice(); for (let j = 0; j < n; j++) D[j] += w * f(s.U[j], k.m, k.s); });
+      s.rule.kernels.forEach((k, i) => { const F = s.specs[k.c[0]], K = s.spectra[i], D = this.G[k.c[1]], w = k.h / (s.hsum[k.c[1]] || 1), f = core.growthFn[k.gn]; for (let j = 0; j < K.length; j++) { s.re[j] = F.re[j] * K[j]; s.im[j] = F.im[j] * K[j]; } s.fft.inverse(s.re, s.im, s.U, 0, this.N); if (i === this.sel) this.sum = s.U.slice(); for (let j = 0; j < n; j++) D[j] += w * f(s.U[j], k.m, k.s); });
     }
     render(views) {
       const N = this.N, P = this.palette, zero = P.zero.map((v) => v * 255), light = zero[0] + zero[1] + zero[2] > 380, gain = 0.75 / this.rule.kernels[this.sel].m, C = this.rule.C; if (views.some((v) => v.what === 'growth' || v.what === 'sum')) this.refresh();

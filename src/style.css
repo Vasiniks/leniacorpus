@@ -7,18 +7,18 @@
 
 /* Colours come from the palette of Chan's original viewer: white, cyan to blue to magenta. */
 :root {
-  --glass: #ffffff; --sheet: #ffffff; --wash: #eaf1f9; --line: #cddaea;
+  --glass: #ffffff; --sheet: #ffffff; --bench: #e4ebf2; --wash: #eaf1f9; --line: #c6d4e5; --rim: #f1f6fa;
   --ink: #0d2240; --soft: #4a5c78; --link: #0068cc; --accent: #d6009e; --accent-deep: #a8007c; --blush: #fde9f8;
   --bar: 52px; --serif: Alegreya, 'Iowan Old Style', Georgia, serif; --sans: 'Alegreya Sans', 'Gill Sans', 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--glass); }
+html { background: var(--bench); }
 body { margin: 0; color: var(--ink); font: 400 17px/1.45 var(--sans); font-variant-numeric: lining-nums tabular-nums; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
-h1 { font: 400 34px/1.15 var(--serif); }
-h2 { font: 400 25px/1.2 var(--serif); }
+h1 { font: 400 46px/1.05 var(--serif); letter-spacing: -.01em; }
+h2 { font: 400 27px/1.2 var(--serif); }
 h3 { font: 700 17px/1.3 var(--sans); }
 a { color: var(--link); text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
@@ -41,7 +41,7 @@ main:focus { outline: none; }
 /* controls */
 .btn, .seg button, select, .field { min-height: 34px; border: 1px solid var(--line); background: var(--sheet); border-radius: 5px; padding: 3px 12px; }
 .btn:hover, .seg button:hover { border-color: var(--soft); }
-.btn.primary { background: var(--link); border-color: var(--link); color: #fff; font-weight: 500; }
+.btn.primary { text-decoration: none; background: var(--link); border-color: var(--link); color: #fff; font-weight: 500; }
 .btn.primary:hover { background: #0055a8; }
 .btn[aria-pressed=true], .seg button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -92,7 +92,7 @@ input[type=range] { accent-color: var(--link); width: 100%; margin: 0; height: 2
 .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; } .filters .field { width: 230px; }
 .tagpanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 26px; padding: 12px 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 14px; } .tagpanel h3 { font-weight: 500; color: var(--soft); margin-bottom: 4px; }
 .plates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 26px 18px; margin-top: 20px; }
-.specimen { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; min-width: 104px; max-width: 230px; text-align: center; color: inherit; text-decoration: none; line-height: 1.15; content-visibility: auto; contain-intrinsic-size: 120px 130px; } .specimen .binomial { max-width: 150px; font-size: 16.5px; } .specimen:hover .binomial { text-decoration: underline; text-underline-offset: 3px; }
+.specimen { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; min-width: 104px; max-width: 230px; text-align: center; color: inherit; text-decoration: none; line-height: 1.15; content-visibility: auto; contain-intrinsic-size: 120px 130px; } .specimen .binomial { max-width: 150px; font-size: 17px; } .specimen:hover .binomial { text-decoration: underline; text-underline-offset: 3px; }
 .ruler { display: inline-flex; align-items: flex-end; gap: 8px; color: var(--soft); } .ruler i { display: block; height: 7px; border: 2px solid var(--ink); border-top: 0; }
 
 .taxa ul { list-style: none; margin-left: 14px; border-left: 1px solid var(--line); padding-left: 14px; } .taxa > ul { margin: 0; border: 0; padding: 0; }
@@ -103,7 +103,7 @@ input[type=range] { accent-color: var(--link); width: 100%; margin: 0; height: 2
 .scroll { overflow-x: auto; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 10px 0; font-size: 16px; } .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; } .legend .grad { width: 170px; height: 12px; border-radius: 2px; }
 .space { width: 100%; max-width: 1100px; height: auto; display: block; } .space text { font: 400 15px var(--sans); fill: var(--soft); } .space .grid { stroke: var(--wash); } .space circle.pt { stroke: var(--glass); stroke-width: 1.5; cursor: pointer; } .space circle.pt:hover { stroke: var(--ink); stroke-width: 2; }
-.prose { max-width: 78ch; margin: 0; } .prose h2 { margin: 34px 0 8px; } .prose p, .prose li { margin: 0 0 10px; } .prose ul, .prose ol { padding-left: 22px; } .prose table { border-collapse: collapse; } .prose .scroll { margin: 8px 0 16px; } .prose td, .prose th { text-align: left; vertical-align: top; padding: 5px 18px 5px 0; border-bottom: 1px solid var(--line); } .prose .eq { font: italic 400 19px var(--serif); margin: 6px 0 14px 18px; }
+.prose { max-width: 84ch; margin: 0; min-width: 0; } .prose h2 { margin: 34px 0 8px; } .prose p, .prose li { margin: 0 0 10px; } .prose ul, .prose ol { padding-left: 22px; } .prose table { border-collapse: collapse; } .prose .scroll { margin: 8px 0 16px; } .prose td, .prose th { text-align: left; vertical-align: top; padding: 5px 18px 5px 0; border-bottom: 1px solid var(--line); } .prose .eq { font: italic 400 19px var(--serif); margin: 6px 0 14px 18px; }
 
 #tip { position: fixed; z-index: 30; max-width: 270px; background: var(--sheet); border: 1px solid var(--line); border-radius: 5px; padding: 9px 12px; font-size: 15.5px; line-height: 1.3; pointer-events: none; box-shadow: 0 6px 22px rgb(0 0 0 / .14); display: grid; gap: 3px; } #tip .binomial { font-size: 18px; } #tip span { color: var(--soft); }
 #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px); background: var(--ink); color: #fff; border-radius: 5px; padding: 9px 16px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 40; max-width: 90vw; } #toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -111,9 +111,74 @@ input[type=range] { accent-color: var(--link); width: 100%; margin: 0; height: 2
 @media (max-width: 1080px) { #view-observe:not([hidden]) { grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: minmax(420px, 74vh) auto; height: auto; } .rail { max-height: 74vh; } .card { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--line); overflow: visible; } }
 @media (max-width: 720px) {
   .bar { gap: 6px; padding: 0 8px; } .mark { font-size: 17px; } .bar nav { overflow-x: auto; } .bar nav a { padding: 0 6px; font-size: 15px; }
-  .plates .plate { max-width: calc(100vw - 32px); object-fit: contain; }
+  .plates .specimen > .plate { max-width: calc(100vw - 32px); object-fit: contain; }
   #view-observe:not([hidden]) { display: flex; flex-direction: column; } .stage { order: 0; height: calc(100svh - var(--bar) - 60px); } .card { order: 1; } .rail { order: 2; border: 0; border-top: 1px solid var(--line); max-height: none; } .rail-list { max-height: 60vh; }
   .page { padding: 18px 14px 60px; } .filters .field { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 .ladder td:first-child { padding-right: 12px; }
+
+/* Mechanisms */
+.mechs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 26px 34px; margin: 18px 0 44px; }
+.mech { display: grid; gap: 12px; align-content: start; color: inherit; text-decoration: none; } .mech p { margin: 2px 0 0; } .mech .new { margin-left: 8px; } .mech:hover .binomial { color: var(--link); }
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .stages figure { margin: 0; display: grid; gap: 6px; justify-items: center; } .stages .dish { width: 100%; max-width: 116px; } .stages figcaption { color: var(--soft); font-size: 15px; }
+h2 .count { margin-left: 10px; font-weight: 400; color: var(--soft); font-size: .75em; }
+.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+@media (max-width: 760px) { #view-mechanisms .seg { flex-wrap: wrap; max-width: 100%; height: auto; } }
+.channels { display: grid; gap: 12px; } .channels > div { display: grid; grid-template-columns: 84px 1fr; gap: 2px 12px; align-items: center; } .channels .plate { grid-row: span 2; } .channels p { margin: 0; } .channels .btn { justify-self: start; }
+
+/* Glass dishes on a pale bench. Every creature sits in one, at any size. */
+.dish { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--glass); border: 1px solid #b3c4d8; box-shadow: inset 0 0 0 5px var(--rim), inset 0 0 0 6px #d3dfeb, 0 9px 12px -9px rgb(13 34 64 / .5); }
+.dish.big { box-shadow: inset 0 0 0 1px #fff, 0 0 0 11px var(--rim), 0 0 0 12px #b3c4d8, 0 34px 44px -26px rgb(13 34 64 / .55); }
+.dish.big canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+.bar-search { margin-left: auto; } .bar-search input { width: 220px; height: 34px; border: 1px solid #4d6486; border-radius: 5px; background: #1a3357; color: #fff; padding: 3px 12px; } .bar-search input::placeholder { color: #b9cbe4; }
+.link { border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; text-align: left; } .link:hover { text-decoration-color: currentColor; }
+
+/* home */
+.home { max-width: 1240px; margin: 0 auto; padding: 34px 32px 90px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 40px 72px; align-items: center; }
+.hero h1 { font: italic 400 clamp(52px, 7vw, 92px)/.95 var(--serif); letter-spacing: -.025em; margin-bottom: 22px; }
+.hero-text p { font-size: 21px; line-height: 1.42; max-width: 34ch; }
+.hero-search { display: flex; gap: 8px; max-width: 420px; margin: 26px 0 14px; } .hero-search .field, .hero-search .btn { min-height: 44px; } .hero-text p:last-child { font-size: 18px; }
+.hero-dish { padding: 12px 12px 0; } .hero-dish figcaption { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-top: 34px; min-height: 92px; } .hero-dish .binomial { font-size: 23px; } .hero-buttons { display: flex; gap: 8px; flex: none; }
+.shelf { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 12px 40px; align-items: center; padding: 30px 0; border-top: 1px solid var(--line); } .hero + .shelf { margin-top: 48px; }
+.jars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } .jar { display: grid; justify-items: center; color: inherit; text-decoration: none; text-align: center; line-height: 1.25; } .jar .dish { width: 148px; max-width: 100%; margin-bottom: 14px; } .jar-name { font-weight: 500; }
+.jar .dish, .specimen .dish, .mech .dish { transition: border-color .15s, box-shadow .15s; } .jar:hover .dish, .specimen:hover .dish, .mech:hover .dish, .specimen[aria-current] .dish { border-color: var(--link); box-shadow: inset 0 0 0 5px #d9ebfb, inset 0 0 0 6px var(--link), 0 9px 12px -9px rgb(13 34 64 / .5); } .jar:hover .jar-name { color: var(--link); }
+.guides { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; border-top: 1px solid var(--line); padding-top: 30px; } .guides a { display: grid; align-content: start; gap: 4px; color: inherit; text-decoration: none; } .guides b { font: 400 25px/1.2 var(--serif); color: var(--link); } .guides a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+/* directory */
+.page.split { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 40px; align-items: start; max-width: 1560px; }
+.side-panel { position: sticky; top: calc(var(--bar) + 20px); max-height: calc(100vh - var(--bar) - 40px); overflow: auto; background: var(--sheet); border-radius: 8px; padding: 16px; scrollbar-width: thin; } .side-panel > summary { display: none; } .side-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .side-in .seg button { padding: 3px 9px; } .side-in .field, .side-in select { width: 100%; } .field-row { display: flex; align-items: center; justify-content: space-between; }
+.facet { border-top: 1px solid var(--line); padding: 8px 0 6px; } .facet:first-child { margin-top: 4px; } .facet summary { font-weight: 700; cursor: pointer; padding: 3px 0; } .facet button { display: flex; justify-content: space-between; gap: 10px; width: 100%; border: 0; background: none; padding: 3px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 4px; text-align: left; line-height: 1.3; font-size: 16px; } .facet button span + span { color: var(--soft); } .facet button:hover:not(:disabled) { background: var(--wash); } .facet button[aria-pressed=true] { background: var(--ink); color: #fff; } .facet button[aria-pressed=true] span { color: #fff; } .facet button:disabled { color: #75849b; cursor: default; }
+.active { margin: 2px 0 6px; align-items: center; gap: 8px; } .chip.on { background: var(--ink); color: #fff; font-size: 16px; padding: 3px 11px 4px; } .chip.on:hover { background: #24416c; }
+.results .lede { margin-bottom: 16px; } .results .filters { gap: 10px 18px; } .results .filters strong { font-size: 19px; }
+.plates.dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 24px 16px; align-items: start; } .specimen.dished { min-width: 0; justify-content: flex-start; gap: 9px; contain-intrinsic-size: 134px 190px; } .specimen.dished .dish { width: 134px; max-width: 100%; }
+.group { grid-column: 1 / -1; width: 100%; margin-top: 16px; padding-bottom: 6px; border-bottom: 1px solid var(--line); } .group:first-child { margin-top: 0; }
+
+/* sheets of paper on the bench, for anything dense */
+.sheet, .dendro, .taxa, #view-traits .scroll, .space { background: var(--sheet); border-radius: 8px; } .sheet { padding: 28px 36px 44px; } .dendro, .taxa, #view-traits .scroll { padding: 16px 20px; } .space { padding: 8px; }
+.toc { position: sticky; top: calc(var(--bar) + 28px); display: grid; gap: 9px; justify-items: start; } .prose h2 { scroll-margin-top: calc(var(--bar) + 16px); } .prose h2:focus { outline: none; }
+.legend { row-gap: 4px; }
+
+/* observe */
+.rail, .stage, .card { background: var(--sheet); } .rail-head select { width: 100%; } .turn { display: flex; gap: 8px; } .turn .btn { flex: 1; min-height: 32px; }
+.channels .plate { border-radius: 50%; }
+
+@media (max-width: 1000px) { .hero { grid-template-columns: 1fr; } .hero-dish { max-width: 540px; } .shelf { grid-template-columns: 1fr; } .guides { grid-template-columns: 1fr 1fr; } .bar-search { display: none; } }
+@media (max-width: 900px) { .page.split { grid-template-columns: minmax(0, 1fr); gap: 20px; } .side-panel { position: static; max-height: none; padding: 10px 16px; } .side-panel > summary { display: list-item; font-weight: 700; cursor: pointer; padding: 6px 0; } .toc { position: static; } }
+@media (max-width: 720px) { h1 { font-size: 36px; } .home { padding: 26px 16px 60px; } .hero-text p { font-size: 19px; } .hero-dish figcaption { flex-direction: column; gap: 10px; } .jars { grid-template-columns: 1fr 1fr; } .plates.dishes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 20px 10px; } .plates.dishes .binomial { font-size: 14.5px; max-width: 100%; overflow-wrap: anywhere; } .sheet { padding: 18px 16px 30px; } }
+@media (prefers-reduced-motion: reduce) { .jar .dish, .specimen .dish, .mech .dish { transition: none; } }
+
+/* clades */
+.cladogram { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; } .cladogram .dendro svg { min-width: 0; margin: 0 auto; }
+.fork, .tip { cursor: pointer; outline: none; } .fork path { fill: none; stroke: #7f94b2; stroke-width: 2; } .fork.soft path { stroke-dasharray: 5 4; } .fork .hit, .tip .hit { fill: transparent; } .dendro .fork text { font-size: 14px; fill: var(--soft); } .fork:hover path, .fork:focus-visible path { stroke: var(--link); stroke-width: 3; } .dendro .fork:hover text, .dendro .fork:focus-visible text { fill: var(--link); }
+.fork.on path { stroke: var(--accent); stroke-width: 3; } .dendro .fork.on text { fill: var(--accent-deep); font-weight: 500; } .tip:hover .hit, .tip:focus-visible .hit { fill: var(--wash); } .tip.on .hit { fill: var(--blush); } .dendro .tip .name { font: 400 19px var(--serif); }
+.dish.tiny { width: 46px; box-shadow: inset 0 0 0 2px var(--rim); }
+.clade { position: sticky; top: calc(var(--bar) + 20px); background: var(--sheet); border-radius: 8px; padding: 20px 22px 24px; display: grid; gap: 12px; max-height: calc(100vh - var(--bar) - 40px); overflow: auto; scrollbar-width: thin; } .clade h2 { font-size: 30px; overflow-wrap: anywhere; } .clade h3 { font: 700 17px var(--sans); margin: 4px 0 -6px; } .clade p { line-height: 1.4; } .clade .btn { justify-self: start; }
+.faces { display: flex; flex-wrap: wrap; gap: 8px; } .faces .dish { width: 78px; } .faces a:hover .dish { border-color: var(--link); }
+.way { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .way li { display: grid; line-height: 1.25; padding-left: 14px; border-left: 2px solid var(--line); } .way li:last-child { border-color: var(--accent); }
+.group a { color: inherit; text-decoration: none; } .group a:hover { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .group-note { font: 400 16px var(--sans); color: var(--soft); margin-left: 14px; }
+@media (max-width: 1180px) { .cladogram { grid-template-columns: minmax(0, 1fr); } .clade { position: static; max-height: none; order: -1; } }
+.keylist { background: var(--sheet); border-radius: 8px; padding: 12px 14px; } .keylist ul { list-style: none; margin: 0; padding: 0; } .keylist ul ul ul { margin-left: 5px; padding-left: 9px; border-left: 2px solid var(--line); } .keylist .row { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 5px 6px; border-radius: 5px; color: var(--ink); text-decoration: none; line-height: 1.2; } .keylist .row > span:last-child { display: grid; } .keylist .row.on { background: var(--blush); } .keylist .dish { flex: none; } .key-name { font: 400 19px var(--serif); overflow-wrap: anywhere; }
+@media (max-width: 1180px) { .clade { scroll-margin-top: calc(var(--bar) + 12px); } }

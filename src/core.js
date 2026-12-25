@@ -106,7 +106,12 @@
     }
     return out + '!';
   }
-  const decodeCells = (cells) => (Array.isArray(cells) ? cells : [cells]).map(decodeRLE);
+  /* One pattern per channel. Channels share their top left corner, and writing trims each one separately,
+     so they are padded back to one size. Otherwise centring them would slide them against each other. */
+  function decodeCells(cells) {
+    const ps = (Array.isArray(cells) ? cells : [cells]).map(decodeRLE), w = Math.max(...ps.map((p) => p.w)), h = Math.max(...ps.map((p) => p.h));
+    return ps.map((p) => { if (p.w === w && p.h === h) return p; const data = new Float64Array(w * h); for (let y = 0; y < p.h; y++) data.set(p.data.subarray(y * p.w, (y + 1) * p.w), y * w); return { w, h, data }; });
+  }
 
   // ---------------------------------------------------------------- scaling
   const sampler = (p) => {
@@ -324,7 +329,7 @@
         const src = this.specs[k.c[0]], K = this.spectra[i], re = this.re, im = this.im;
         for (let j = 0; j < K.length; j++) { re[j] = src.re[j] * K[j]; im[j] = src.im[j] * K[j]; }
         fft.inverse(re, im, this.U, u0, u1);
-        const U = this.U, D = this.next[k.c[1]], w = k.h / this.hsum[k.c[1]], m = k.m, s = k.s;
+        const U = this.U, D = this.next[k.c[1]], w = k.h / (this.hsum[k.c[1]] || 1), m = k.m, s = k.s;
         if (k.gn === 1) {
           const q0 = 1 / (9 * s * s);
           for (let y = 0; y < N; y++) for (let x = u0, j = y * N + u0; x < u1; x++, j++) {

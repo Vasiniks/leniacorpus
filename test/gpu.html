@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>GPU parity</title><canvas id="c" width="256" height="256"></canvas><pre id="out">running</pre>
-<script src="reference.js"></script><script src="../src/core.js"></script><script src="../src/gpu.js"></script>
+<script src="reference.js"></script><script src="../data/catalogue.js"></script><script src="../data/multichannel.js"></script><script src="../src/core.js"></script><script src="../src/gpu.js"></script>
 <script>
 /* Compares the GPU engine with the CPU engine on each reference rule: the field after some steps,
    and the measurements (centre of mass, growth, axis, ...) taken from it. Then times a step. */
@@ -15,9 +15,16 @@
     out.rows.push([r.code, r.name, N, rule.C, rule.kernels.length, +w.toExponential(2), +sw.toExponential(2), worst]);
   };
   for (const r of refs) await check(r, r.N); await check(refs[0], 512); await check(refs[0], 1024);
-  // Three channels and nine kernels, which no catalogue entry uses but a pasted rule may.
+  // Three channels and nine kernels, laid out so that every pair of channels is linked.
   const three = { code: 'C3K9', name: 'three channels', steps: 10, cells: [0, 1, 2].map(() => [].concat(refs[0].cells)[0]), params: { R: 13, T: 10, kernels: Array.from({ length: 9 }, (_, i) => ({ b: [1], m: 0.14 + 0.004 * i, s: 0.015 + 0.001 * i, h: 0.3 + 0.1 * (i % 4), r: 1 - 0.05 * (i % 3), kn: 1, gn: 1, c: [i % 3, (i / 3) | 0] })) } };
   await check(three, 256);
+  // The six-kernel expanding emitter, whose T is not a whole number.
+  const bred = (await (await fetch('../data/bred.json')).json()).finds[0]; await check({ code: 'BRED', name: bred.name, steps: 30, cells: bred.cells, params: bred.rule }, 512);
+  // Listed creatures of several channels, and one with a channel held empty as the Remove button does it.
+  const many = LC.data.creatures.filter((c) => c.partners), pick = [0, 0.2, 0.4, 0.6, 0.8, 0.99].map((q) => many[Math.floor(q * many.length)]);
+  for (const c of pick) await check({ code: c.code, name: c.name, steps: 40, cells: c.cells, params: c.rule }, 256);
+  const held = JSON.parse(JSON.stringify(pick[3].rule)), cells = pick[3].cells.map((s, i) => (i ? s : '!')); held.kernels.forEach((k) => { if (!k.c[1]) k.h = 0; }); await check({ code: 'HELD', name: 'channel 1 held empty', steps: 40, cells, params: held }, 256);
+  { const c = many.find((q) => q.rule.kernels.length === 15); if (c) { const r = core.normaliseRule(c.rule), s = new core.Sim(256, r); s.place(core.decodeCells(c.cells)); e.resize(256); e.setRule(r); e.setField(s.A); e.step(20); e.finish(); const t = performance.now(); e.step(150); e.finish(); out.speed['256, 15 kernels'] = +((performance.now() - t) / 150).toFixed(3); } }
   const rule = core.normaliseRule(refs[0].params);
   for (const N of [128, 256, 512, 1024]) { const s = new core.Sim(N, rule); s.place(core.decodeCells(refs[0].cells)); e.resize(N); e.setRule(rule); e.setField(s.A); e.step(20); e.finish(); const ts = []; for (let k = 0; k < 5; k++) { const t = performance.now(); e.step(150); e.finish(); ts.push((performance.now() - t) / 150); } ts.sort((a, b) => a - b); out.speed[N] = +ts[2].toFixed(3); }
   window.result = out; document.getElementById('out').textContent = JSON.stringify(out, null, 1);

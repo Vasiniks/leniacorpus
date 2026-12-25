@@ -17,13 +17,28 @@
 
   // ---------------------------------------------------------------- catalogue
   const store = { get() { try { return JSON.parse(localStorage.getItem('leniacorpus.specimens') || '[]'); } catch (e) { return []; } }, set(v) { try { localStorage.setItem('leniacorpus.specimens', JSON.stringify(v)); return true; } catch (e) { return false; } } };
-  const cat = { base: data.creatures, mine: store.get(), get all() { return cat.mine.concat(cat.base); } };
+  /* Mechanisms: new ones join the list, known ones are marked on Chan's own entries. */
+  const MX = LC.mechanisms || { items: [], known: {} }; data.creatures.forEach((c) => { if (MX.known[c.id]) c.mech = MX.known[c.id]; });
+  const KINDS = {
+    gun: { one: 'gun', many: 'Guns', rule: 'Stays put and fires separate bodies at a regular beat, for as long as it was watched.' },
+    emitter: { one: 'emitter', many: 'Emitters', rule: 'Keeps firing separate bodies while staying itself, but at uneven intervals.' },
+    expander: { one: 'expanding emitter', many: 'Expanding emitters', rule: 'Keeps firing separate bodies that live on, while its own body keeps growing. A gun has to keep its size, so this is not one.' },
+    puffer: { one: 'puffer', many: 'Puffers', rule: 'Travels, and keeps leaving or throwing off bodies as it goes.' },
+    replicator: { one: 'replicator', many: 'Replicators', rule: 'Divides or buds, and its offspring do the same in their turn.' },
+    stretcher: { one: 'stretcher', many: 'Stretchers', rule: 'One body that lengthens without limit. Its mass grows roughly in proportion to its length.' },
+    spreader: { one: 'spreader', many: 'Spreaders', rule: 'One body that expands in every direction and fills the plane.' },
+  };
+  function mechSentence(c) {
+    const m = c.mech, f = describe.f2; if (m.kind === 'expander') return `Fired ${m.shots} bodies in ${m.time.toLocaleString('en')} time units, at uneven intervals, while its mass grew ${f(m.growth)}-fold. Most of the shots tested live on.`; if (m.kind === 'puffer') return `Travels at ${f(m.speed)} R per time unit and left ${m.shots} bodies behind in ${m.time} time units.`; if (m.interval) return `Fires every ${f(m.interval)} time units${m.jitter > 0.15 ? ' on average, unevenly' : ''}. What it fires ${m.shotsLive ? 'lives on' : 'soon dies'}. Seen ${m.volleys} times in ${m.time} time units.`;
+    return m.kind === 'replicator' ? m.budding ? `Threw off ${m.shots} bodies in ${m.time} time units, and most of those tested multiplied in turn.` : `Reached ${m.bodies} separate bodies in ${m.time} time units.` : `Mass grew ${f(m.growth)}-fold in ${m.time} time units, as size to the power ${f(m.dimension)}.`;
+  }
+  const cat = { base: data.creatures.concat(MX.items), mine: store.get(), get all() { return cat.mine.concat(cat.base); } };
   const byId = (id) => cat.all.find((c) => c.id === id || c.code === id);
   const linkId = (c) => (c.source === 'corpus' ? c.code : c.id.replace(':', '-'));
   const href = (c) => '#c-' + linkId(c);
   const tagInfo = new Map(describe.TAGS.map((t) => [t.key, t]));
   tagInfo.set('scalefree', { key: 'scalefree', label: 'Same at every size', rule: 'lives and keeps its measurements at every size tested', group: 'Rule and scale' });
-  const SOURCES = { chan: 'Chan\'s directory', corpus: 'New in Leniacorpus', mine: 'Your specimens' };
+  const SOURCES = { chan: 'Chan\'s directory', found: 'Found by Chan, named here', corpus: 'New in Leniacorpus', mine: 'Your specimens' };
   const family = (c) => (c.path && c.path[2] ? c.path[2].replace(/^[A-Z][a-z]? (?=[A-Z])/, '') : 'Unplaced');
 
   // ---------------------------------------------------------------- colours
@@ -44,8 +59,8 @@
     PALETTES[k] = { label, steps: 0, lut, zero: [0, 1, 2].map((c) => lut[c] / 255), marks: short(CHAN.blue[2]).map((c) => c.map((v) => v / 255)), chan };
   }
   /* Pattern -> small canvas, one pixel per cell; the empty background is transparent. */
-  function raster(cells) {
-    const ps = core.decodeCells(cells), w = Math.max(...ps.map((p) => p.w)), ht = Math.max(...ps.map((p) => p.h)), cv = document.createElement('canvas'); cv.width = w + 2; cv.height = ht + 2;
+  function raster(cells, only) { // `only`: show one channel, in its own colour and in its true place
+    const ps = core.decodeCells(cells).map((p, i) => (only === undefined || only === i ? p : { w: p.w, h: p.h, data: new Float64Array(p.data.length) })), w = Math.max(...ps.map((p) => p.w)), ht = Math.max(...ps.map((p) => p.h)), cv = document.createElement('canvas'); cv.width = w + 2; cv.height = ht + 2;
     const peak = ps.reduce((a, p) => p.data.reduce((b, v) => (v > b ? v : b), a), 0), boost = peak > 0 && peak < 0.3 ? 0.3 / peak : 1, cx = cv.getContext('2d'), img = cx.createImageData(w + 2, ht + 2), P = PALETTES.blue, lut = P.lut, level = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : (Math.floor(v * 10) + 1) / 11);
     for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
       const v = ps.map((p) => (x < p.w && y < p.h ? Math.min(1, p.data[y * p.w + x] * boost) : 0)), top = Math.max(...v), o = ((y + 1) * (w + 2) + x + 1) * 4; if (top <= 0) continue;
@@ -63,10 +78,10 @@
   const drawQueue = new Map();
   const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { seen.unobserve(e.target); const f = drawQueue.get(e.target); drawQueue.delete(e.target); if (f) f(); } }), { rootMargin: '300px' });
   /* A micrograph. Either a fixed box, or `perR` pixels per kernel radius (true relative size). */
-  function plate(c, { box, perR } = {}) {
+  function plate(c, { box, perR, only } = {}) {
     const [ew, eh] = extentR(c), k = perR || (box * 0.92) / Math.max(ew, eh, box > 60 ? 1.6 : 0.1), w = box || Math.max(8, Math.ceil(ew * k)), ht = box || Math.max(8, Math.ceil(eh * k)), el = h('canvas.plate', { 'aria-hidden': 'true' }), dpr = Math.min(2, devicePixelRatio || 1);
     el.style.width = w + 'px'; el.style.height = ht + 'px';
-    drawQueue.set(el, () => { const r = raster(c.cells), x = el.getContext('2d'); el.width = w * dpr; el.height = ht * dpr; const s = (k / c.rule.R) * dpr; x.imageSmoothingEnabled = s < 1; x.imageSmoothingQuality = 'high'; x.drawImage(r.cv, (el.width - r.cv.width * s) / 2, (el.height - r.cv.height * s) / 2, r.cv.width * s, r.cv.height * s); });
+    drawQueue.set(el, () => { const r = raster(c.cells, only), x = el.getContext('2d'); el.width = w * dpr; el.height = ht * dpr; const s = (k / c.rule.R) * dpr; x.imageSmoothingEnabled = s < 1; x.imageSmoothingQuality = 'high'; x.drawImage(r.cv, (el.width - r.cv.width * s) / 2, (el.height - r.cv.height * s) / 2, r.cv.width * s, r.cv.height * s); });
     seen.observe(el); return el;
   }
 
@@ -79,7 +94,13 @@
   }
   const hideTip = () => { tip.hidden = true; };
   let toastT; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4200); }
-  const hoverCard = (c) => [plate(c, { box: 96 }), h('b.binomial', c.name), h('span', SOURCES[c.source]), c.traits && h('span', describe.sentence(c.traits))];
+  /* Clades: groups made by a key, so anything measured can be placed, a visitor's own specimens too. */
+  const KEY = LC.cladeData.nodes, placed = new WeakMap(), named = new Map(KEY.map((q, i) => [q.name.toLowerCase(), i]));
+  const clade = {
+    nodes: KEY, meta: LC.cladeData.meta, named, way: (c) => { if (!c.traits) return []; if (!placed.has(c.traits)) placed.set(c.traits, LC.clades.place(KEY, c.traits)); return placed.get(c.traits); }, tip: (c) => clade.way(c).slice(-1)[0],
+    says: (i) => LC.clades.CH[KEY[KEY[i].up].ch][KEY[i].is], short: (i) => LC.clades.CH[KEY[KEY[i].up].ch].short[KEY[i].is === 'yes' ? 0 : 1], brief: (i) => clade.up(i).slice(1).map((k) => clade.short(k).replace(/^under \d+$/, (m) => m + (/^nuclei/.test(KEY[KEY[k].up].ch) ? ' nuclei' : ' holes'))).join(', '), up: (i) => { const w = []; for (let k = i; k !== undefined; k = KEY[k].up) w.unshift(k); return w; }, members: (i) => cat.all.filter((c) => c.traits && clade.way(c).includes(i)),
+  };
+  const hoverCard = (c) => [plate(c, { box: 96 }), h('b.binomial', c.name), h('span', c.traits ? KEY[clade.tip(c)].name + '. ' : '', SOURCES[c.source]), c.traits && h('span', describe.sentence(c.traits) + ' ' + describe.channelSentence(c.traits))];
   function segmented(label, opts, value, on) {
     const el = h('div.seg', { role: 'group', 'aria-label': label });
     const set = (v) => $$('button', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
@@ -88,6 +109,6 @@
   const tagChip = (key, extra) => { const t = tagInfo.get(key); return h('a.chip', Object.assign({ href: '#directory-' + key, title: t.rule }, extra), t.label); };
   const pct = (v) => Math.round(v * 100) + '%';
 
-  LC.ui = { $, $$, h, cat, store, byId, linkId, href, tagInfo, SOURCES, family, PALETTES, plate, extentR, showTip, hideTip, toast, hoverCard, segmented, tagChip, pct };
+  LC.ui = { clade, KINDS, mechSentence, $, $$, h, cat, store, byId, linkId, href, tagInfo, SOURCES, family, PALETTES, plate, extentR, showTip, hideTip, toast, hoverCard, segmented, tagChip, pct };
   LC.views = {};
 })();

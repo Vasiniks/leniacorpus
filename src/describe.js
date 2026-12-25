@@ -31,8 +31,16 @@
     ['small', 'Small', 'gyradius below 0.5 R', (t) => t.gyradius < 0.5, 'Form'],
     ['intricate', 'Intricate', 'structural complexity above 10 (a Gaussian blob is 1)', (t) => t.complexity > 10, 'Form'],
     ['multikernel', 'Several kernels', 'its rule uses more than one kernel', (t) => t.kernels > 1, 'Rule and scale'],
-    ['twochannel', 'Two channels', 'made of two interacting fields', (t) => t.channels > 1, 'Rule and scale'],
     ['ringed', 'Multi-ring kernel', 'its first kernel has two or more rings', (t) => t.rings > 1, 'Rule and scale'],
+    ['twochannel', 'Two channels', 'two channels each hold at least 3% of its mass', (t) => t.inUse === 2, 'Channels'],
+    ['threechannel', 'Three channels', 'three channels each hold at least 3% of its mass', (t) => t.inUse === 3, 'Channels'],
+    ['mutual', 'Channels need each other', 'run with the others held empty, no channel survives', (t) => t.partnership === 'mutual', 'Channels'],
+    ['carried', 'One channel carries another', 'run with the others held empty, some channels survive and some do not', (t) => t.partnership === 'carried', 'Channels'],
+    ['loose', 'Channels can part', 'every channel survives without the others, but not unchanged', (t) => t.partnership === 'loose', 'Channels'],
+    ['apart', 'Colours kept apart', 'at least half of its mass lies where one channel holds 80% or more', (t) => t.apart >= 0.5, 'Channels'],
+    ['level', 'Channels level', 'the channels share a centre and a size', (t) => t.layout === 'level', 'Channels'],
+    ['nested', 'One inside another', 'the channels share a centre, but one reaches at least 1.3 times as far out as another', (t) => t.layout === 'nested', 'Channels'],
+    ['beside', 'Side by side', 'the centres of two channels lie at least half a gyradius apart', (t) => t.layout === 'beside', 'Channels'],
   ].map(([key, label, rule, test, group]) => ({ key, label, rule, test, group }));
   const tagsOf = (t) => TAGS.filter((g) => g.test(t)).map((g) => g.key);
 
@@ -49,10 +57,11 @@
     if (t.gyradius * t.gyradius > 0.45 * t.volume) return ['nema', 'thread, stretched out'];
     return ['soma', 'plain body'];
   }
+  const LAYOUT = { level: ['Syn', 'together, its channels in one place'], nested: ['Endo', 'within, one channel inside another'], beside: ['Para', 'beside, its channels side by side'] };
   function genusOf(t) {
-    const m = MOVE[t.movement], b = build(t), multi = t.channels > 1;
+    const m = MOVE[t.movement], b = build(t), multi = LAYOUT[t.layout];
     const stem = /^o/.test(b[0]) ? m[0].replace(/o$/, '') : m[0]; // no doubled o
-    return { name: (multi ? 'Syn' + stem.toLowerCase() : stem) + b[0], meaning: `${multi ? 'syn-, two living together; ' : ''}${m[0].toLowerCase()}-, ${m[1]}; -${b[0]}, ${b[1]}` };
+    return { name: (multi ? multi[0] + stem.toLowerCase() : stem) + b[0], meaning: `${multi ? `${multi[0].toLowerCase()}-, ${multi[1]}; ` : ''}${m[0].toLowerCase()}-, ${m[1]}; -${b[0]}, ${b[1]}` };
   }
   const EPITHETS = [
     ['mass', (t) => Math.log(t.mass), ['grave', 'ponderosum'], ['leve', 'exiguum'], 'heavy', 'light'],
@@ -100,5 +109,12 @@
     const beat = t.rhythm === 'periodic' ? `Its form repeats every ${f2(t.period)} time units.` : t.rhythm === 'steady' ? 'Its form is constant.' : 'Its form fluctuates without a clear period.';
     return `${size} ${form}${holes} that ${move}. ${beat}`;
   }
-  return { TAGS, tagsOf, genusOf, nameAll, sentence, f2 };
+  /* What the channels of a creature are to each other. */
+  function channelSentence(t) {
+    if (!t.layout) return ''; const n = t.inUse === 2 ? 'two' : 'three', where = { level: 'lie in the same place', nested: 'lie one inside another', beside: 'lie side by side' }[t.layout];
+    return `Its ${n} channels ${where}, ${t.apart >= 0.5 ? 'with their colours kept apart' : 'with their colours mixed'}. ` + { mutual: 'None survives without the others.', carried: t.inUse === 2 ? 'One survives alone and carries the other.' : 'Not all survive alone: some are carried by the rest.', loose: 'Each survives alone, but changes.' }[t.partnership];
+  }
+  /* Copies the verdict of partners.js into the traits. */
+  const withChannels = (t, p) => (p && p.layout ? Object.assign({}, t, { inUse: p.used.length, partnership: p.partnership, layout: p.layout.kind, apart: p.layout.apart }) : t);
+  return { TAGS, tagsOf, genusOf, nameAll, sentence, channelSentence, withChannels, f2 };
 });

@@ -41,3 +41,9 @@ test('kernels are normalised and random numbers replay', () => {
   assert.ok(Math.abs(K.reduce((a, b) => a + b, 0) - 1) < 1e-12);
   assert.deepEqual([1, 2, 3].map(core.rng(7)), [1, 2, 3].map(core.rng(7)));
 });
+
+test('the channels of a pattern stay aligned when it is written and read back', () => {
+  const w = 20, h = 16, dot = (x, y) => { const data = new Float64Array(w * h); data[y * w + x] = 1; return { w, h, data }; }, back = core.decodeCells([dot(18, 14), dot(2, 3)].map(core.encodeRLE));
+  const sim = new core.Sim(64, { R: 5, T: 10, C: 2, kernels: [{ b: [1], m: 0.1, s: 0.01, h: 1, r: 1, kn: 1, gn: 1, c: [0, 0] }] }); sim.place(back);
+  const at = (A) => { const i = A.findIndex((v) => v > 0); return [i % 64, Math.floor(i / 64)]; }, a = at(sim.A[0]), b = at(sim.A[1]); assert.deepEqual([a[0] - b[0], a[1] - b[1]], [16, 11]);
+});

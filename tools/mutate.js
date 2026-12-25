@@ -19,7 +19,8 @@ function feltPotential(rule, patterns, k) {
   let a = 0, b = 0; const W = sim.A[k.c[1]]; for (let i = 0; i < U.length; i++) { a += W[i] * U[i]; b += W[i]; }
   return b ? a / b : 0;
 }
-const jitter = (rule, u, a, b) => rule.kernels.forEach((k) => { k.m = round(k.m * Math.exp(a * u.normal())); k.s = round(k.s * Math.exp(b * u.normal())); });
+/* Rules of several channels have many kernels. The same change to each would add up to a much larger one, so it is shared out. */
+const jitter = (rule, u, a, b) => { const f = rule.C > 1 ? Math.min(1, 2 / Math.sqrt(rule.kernels.length)) : 1; rule.kernels.forEach((k) => { k.m = round(k.m * Math.exp(f * a * u.normal())); k.s = round(k.s * Math.exp(f * b * u.normal())); }); };
 
 function merge(p, q, dx, dy) {
   const x0 = Math.min(-p.w / 2, dx - q.w / 2), y0 = Math.min(-p.h / 2, dy - q.h / 2), x1 = Math.max(p.w / 2, dx + q.w / 2), y1 = Math.max(p.h / 2, dy + q.h / 2);
@@ -51,33 +52,33 @@ const OPS = {
   },
   swell(rule, ps, u) { jitter(rule, u, 0.04, 0.04); const f = 0.75 + 0.9 * u(); return ps.map((p) => core.resample(p, f)); }, // same rule, body of a different size
   layer(rule, ps, u) { // one more kernel acting on the same field
-    if (rule.kernels.length >= 6) return null;
+    if (rule.kernels.length >= (rule.C > 1 ? 16 : 6)) return null;
     const c = [Math.floor(u() * rule.C), Math.floor(u() * rule.C)], b = Array.from({ length: 1 + Math.floor(u() * 3) }, () => clampB(u()));
     const k = { b: fixB(b), m: 0.1, s: 0.02, h: round(0.1 + 0.6 * u(), 2), r: round(0.4 + 0.6 * u(), 2), kn: 1, gn: 1, c };
     const felt = feltPotential(rule, ps, k); if (!(felt > 0.01)) return null;
     k.m = round(felt * Math.exp(0.2 * u.normal())); k.s = round(k.m * (0.1 + 0.2 * u())); rule.kernels.push(k); return ps;
   },
-  symbiosis(rule, ps, u) { // a second species in its own channel, coupled both ways
-    if (rule.C !== 1 || rule.kernels.length > 2) return null;
-    const own = rule.kernels.map(lerpKernel); own.forEach((k) => { k.c = [1, 1]; k.m = round(k.m * Math.exp(0.04 * u.normal())); k.s = round(k.s * Math.exp(0.05 * u.normal())); });
-    const ext = Math.max(ps[0].w, ps[0].h), a = u() * 2 * Math.PI, d = ext * 0.35 * u(), q = core.rotatePattern(ps[0], u() < 0.5 ? 0 : u() * 2 * Math.PI);
-    const blank = (p) => ({ w: p.w, h: p.h, data: new Float64Array(p.w * p.h) });
-    const out = pad([merge(ps[0], blank(q), d * Math.cos(a), d * Math.sin(a)), merge(blank(ps[0]), q, d * Math.cos(a), d * Math.sin(a))]);
-    rule.C = 2; rule.kernels.push(...own);
-    for (const c of [[0, 1], [1, 0]]) {
-      const k = { b: fixB(Array.from({ length: 1 + Math.floor(u() * 2) }, () => clampB(u()))), m: 0.1, s: 0.02, h: round(0.05 + 0.35 * u(), 2), r: round(0.5 + 0.5 * u(), 2), kn: 1, gn: 1, c };
-      const felt = feltPotential(rule, out, k); if (!(felt > 0.005)) return null;
-      k.m = round(felt * Math.exp(0.2 * u.normal())); k.s = round(k.m * (0.12 + 0.25 * u())); rule.kernels.push(k);
-    }
-    return out;
-  },
 };
-const WEIGHTS = [['drift', 3], ['leap', 2], ['shell', 3], ['colony', 3], ['cut', 1], ['swell', 1.5], ['layer', 3], ['symbiosis', 2.5]];
+/* A second channel for a creature that has one: a copy of the body to start from, one kernel each way and one of its own. */
+OPS.partner = (rule, ps, u) => {
+  if (rule.C >= 3 || rule.kernels.length > 12) return null;
+  const from = Math.floor(u() * rule.C), to = rule.C; rule.C++;
+  const p = ps[from], f = 0.5 + 0.4 * u(), q = core.resample(p, f), data = new Float64Array(p.w * p.h), ox = Math.round((p.w - q.w) / 2 + (u() < 0.4 ? (u() - 0.5) * p.w * 0.5 : 0)), oy = Math.round((p.h - q.h) / 2);
+  for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const X = x + ox, Y = y + oy; if (X >= 0 && Y >= 0 && X < p.w && Y < p.h) data[Y * p.w + X] = q.data[y * q.w + x]; }
+  ps = ps.concat({ w: p.w, h: p.h, data });
+  for (const c of [[from, to], [to, from], [to, to]]) {
+    const k = { b: fixB(Array.from({ length: 1 + Math.floor(u() * 3) }, () => clampB(u()))), m: 0.1, s: 0.02, h: c[1] === from ? round(0.1 + 0.4 * u(), 2) : round(0.5 + 0.5 * u(), 2), r: round(0.5 + 0.5 * u(), 2), kn: 1, gn: 1, c };
+    const felt = feltPotential(rule, ps, k); if (!(felt > 0.01)) return null; k.m = round(felt * Math.exp(0.2 * u.normal())); k.s = round(k.m * (0.12 + 0.2 * u())); rule.kernels.push(k);
+  }
+  return ps;
+};
+const WEIGHTS = [['drift', 3], ['leap', 2], ['shell', 3], ['colony', 3], ['cut', 1], ['swell', 1.5], ['layer', 3]];
 
-function mutate(parent, _mate, u) {
+function mutate(parent, _mate, u, multi) {
   const rule = copyRule(core.normaliseRule(parent.rule)); let patterns = core.decodeCells(parent.cells);
   let t = u() * WEIGHTS.reduce((a, w) => a + w[1], 0), op = 'drift';
   for (const [name, w] of WEIGHTS) { if ((t -= w) < 0) { op = name; break; } }
+  if (multi && u() < (rule.C === 1 ? 1 : multi === 2 ? 0 : 0.08)) op = 'partner'; // multi 2: stay at two channels
   patterns = OPS[op](rule, patterns, u);
   return patterns && { op, rule, patterns };
 }
