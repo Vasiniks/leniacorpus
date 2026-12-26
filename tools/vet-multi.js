@@ -7,7 +7,7 @@ const W = (f) => path.join(__dirname, '../work', f), read = (f) => JSON.parse(fs
 const round = (r) => { const n = core.normaliseRule(r); return { R: n.R, T: n.T, kernels: n.kernels.map((k) => ({ b: k.b.map((v) => +v.toFixed(4)), m: k.m, s: k.s, h: k.h, r: k.r, kn: k.kn, gn: k.gn, c: k.c })) }; };
 function candidates() {
   const cal = read('calibration.json'), v = (c) => Object.assign(c, { v: M.embed(c.traits, cal.spreads) }), found = Object.entries(read('found.json')).filter(([, r]) => r.ok).map(([id, r]) => ({ id, from: 'found', named: r.name, code: r.code, rule: r.rule, cells: r.cells, traits: r.traits }));
-  const bred = (has('finds-two-channel-backup.json') ? read('finds-two-channel-backup.json').finds.filter((f) => core.normaliseRule(f.rule).C > 1).map((f) => Object.assign({}, f, { id: f.id.replace('find:', 'two:') })) : []).concat(['finds-multi.json', 'finds-pairs.json'].filter(has).flatMap((f) => read(f).finds)).map((f) => ({ id: f.id, from: 'bred', rule: f.rule, cells: f.cells, traits: f.traits, parent: f.parent, op: f.op, seed: f.seed, novelty: f.novelty }));
+  const bred = (has('finds-two-channel-backup.json') ? read('finds-two-channel-backup.json').finds.filter((f) => core.normaliseRule(f.rule).C > 1).map((f) => Object.assign({}, f, { id: f.id.replace('find:', 'two:') })) : []).concat(['finds-multi.json', 'finds-pairs.json', 'finds-many.json'].filter(has).flatMap((f) => read(f).finds)).map((f) => ({ id: f.id, from: 'bred', rule: f.rule, cells: f.cells, traits: f.traits, parent: f.parent, op: f.op, seed: f.seed, novelty: f.novelty }));
   return { cal, list: found.concat(bred).map(v) };
 }
 module.exports = { candidates, round };

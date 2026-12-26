@@ -7,7 +7,7 @@
   // Pairs whose overlap follows from the definitions, so it says nothing about creatures.
   const EXCLUSIVE = [['straight', 'circling', 'wandering', 'spinning', 'stationary'], ['steady', 'periodic', 'irregular'], ['steady', 'pulsing'], ['radial', 'twofold', 'manyfold'], ['large', 'small'], ['bilateral', 'chiral'], ['radial', 'bilateral'], ['radial', 'chiral'], ['vacuolate', 'sieve'], ['multikernel'], ['stationary', 'fast'], ['spinning', 'fast'], ['radial', 'spinning']];
   // Any two channel traits go together merely because both need several channels, so they are only compared among creatures that have several.
-  const CHANNEL = describe.TAGS.filter((t) => t.group === 'Channels').map((t) => t.key).concat('multikernel'); EXCLUSIVE.push(['twochannel', 'threechannel'], ['mutual', 'carried', 'loose'], ['level', 'nested', 'beside'], ['multikernel', 'twochannel'], ['multikernel', 'threechannel']); let several = false;
+  const CHANNEL = describe.TAGS.filter((t) => t.group === 'Channels').map((t) => t.key).concat('multikernel'); EXCLUSIVE.push(['twochannel', 'threechannel', 'manychannel'], ['multikernel', 'manychannel'], ['mutual', 'carried', 'loose'], ['level', 'nested', 'beside'], ['multikernel', 'twochannel'], ['multikernel', 'threechannel']); let several = false;
   const byDefinition = (a, b) => (!several && CHANNEL.includes(a) && CHANNEL.includes(b)) || EXCLUSIVE.some((g) => g.includes(a) && g.includes(b));
   const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')', GREY = [236, 236, 241], MORE = [214, 0, 158], LESS = [0, 119, 230];
   function matrix() {

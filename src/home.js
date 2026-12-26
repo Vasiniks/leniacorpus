@@ -17,7 +17,7 @@
   function shelves() {
     const K = ui.clade.nodes, great = []; { let front = [0]; while (front.length < 4) { front.sort((a, b) => K[b].n - K[a].n); const i = front.shift(); front.push(K[i].yes, K[i].no); } front.sort((a, b) => a - b).forEach((i) => { const c = example(ui.clade.members(i)); great.push(jar('#trees-' + K[i].name, c, K[i].name, ui.clade.members(i).length, ui.clade.brief(i).replace('under 5 nuclei, ', ''))); }); }
     const first = h('section.shelf', h('div', h('h2', 'The main clades'), h('p', h('a', { href: '#trees' }, 'See the whole tree'))), h('div.jars', great)), out = [first].concat(SHELVES.map(([title, items]) => h('section.shelf', h('h2', title), h('div.jars', items.map(([tag, name]) => { const L = cat.base.filter((c) => c.tags && c.tags.includes(tag)), c = L.length && example(L); return c && jar('#directory-' + tag, c, name, L.length); })))));
-    const M = kinds(), pick = ['expander', 'replicator', 'stretcher', 'spreader'].map((k) => { const L = M.filter((c) => c.mech.kind === k); return L.length && [k, L.find((c) => c.source !== 'chan') || L[0], L.length]; }).filter(Boolean);
+    const M = kinds(), pick = ['gun', 'expander', 'replicator', 'stretcher', 'spreader'].map((k) => { const L = M.filter((c) => c.mech.kind === k); return L.length && [k, L.find((c) => c.source !== 'chan') || L[0], L.length]; }).filter(Boolean);
     out.push(h('section.shelf', h('h2', 'What some of them make'), h('div.jars', pick.map(([k, c, n]) => { const s = (c.mech.stages || [])[1]; return jar('#mechanisms-' + k, s ? { id: c.id + '@home', cells: s.cells, rule: { R: s.R } } : c, ui.KINDS[k].many, n); }))));
     return out;
   }

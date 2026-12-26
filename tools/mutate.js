@@ -60,8 +60,8 @@ const OPS = {
   },
 };
 /* A second channel for a creature that has one: a copy of the body to start from, one kernel each way and one of its own. */
-OPS.partner = (rule, ps, u) => {
-  if (rule.C >= 3 || rule.kernels.length > 12) return null;
+OPS.partner = (rule, ps, u, most = 3) => {
+  if (rule.C >= most || rule.kernels.length > (most > 3 ? 13 : 12)) return null;
   const from = Math.floor(u() * rule.C), to = rule.C; rule.C++;
   const p = ps[from], f = 0.5 + 0.4 * u(), q = core.resample(p, f), data = new Float64Array(p.w * p.h), ox = Math.round((p.w - q.w) / 2 + (u() < 0.4 ? (u() - 0.5) * p.w * 0.5 : 0)), oy = Math.round((p.h - q.h) / 2);
   for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const X = x + ox, Y = y + oy; if (X >= 0 && Y >= 0 && X < p.w && Y < p.h) data[Y * p.w + X] = q.data[y * q.w + x]; }
@@ -74,12 +74,20 @@ OPS.partner = (rule, ps, u) => {
 };
 const WEIGHTS = [['drift', 3], ['leap', 2], ['shell', 3], ['colony', 3], ['cut', 1], ['swell', 1.5], ['layer', 3]];
 
-function mutate(parent, _mate, u, multi) {
+/* For large bodies only: several copies set round a circle, evenly turned, or in a loose heap. */
+OPS.ring = (rule, ps, u) => {
+  const n = 3 + Math.floor(u() * 5), ext = Math.max(ps[0].w, ps[0].h), d = ext * (0.4 + 0.45 * u()) / (2 * Math.sin(Math.PI / n)), a0 = u() * 2 * Math.PI, face = u() * 2 * Math.PI, loose = u() < 0.4 ? 0.25 * ext : 0; jitter(rule, u, 0.02, 0.03);
+  const side = Math.ceil(2 * d + 1.6 * ext + 2 * loose); if (side > 230) return null;
+  return ps.map((p) => { let out = { w: side, h: side, data: new Float64Array(side * side) }; for (let i = 0; i < n; i++) { const a = a0 + (2 * Math.PI * i) / n, q = core.rotatePattern(p, a + face); out = merge(out, q, d * Math.cos(a) + loose * (u() - 0.5), d * Math.sin(a) + loose * (u() - 0.5)); } return out; });
+};
+const BIG = [['drift', 1.5], ['leap', 1], ['shell', 2.5], ['colony', 3], ['cut', 0.7], ['swell', 1.5], ['layer', 4], ['ring', 4]];
+
+function mutate(parent, _mate, u, multi, big) {
   const rule = copyRule(core.normaliseRule(parent.rule)); let patterns = core.decodeCells(parent.cells);
-  let t = u() * WEIGHTS.reduce((a, w) => a + w[1], 0), op = 'drift';
-  for (const [name, w] of WEIGHTS) { if ((t -= w) < 0) { op = name; break; } }
-  if (multi && u() < (rule.C === 1 ? 1 : multi === 2 ? 0 : 0.08)) op = 'partner'; // multi 2: stay at two channels
-  patterns = OPS[op](rule, patterns, u);
+  const W = big ? BIG : WEIGHTS; let t = u() * W.reduce((a, w) => a + w[1], 0), op = 'drift';
+  for (const [name, w] of W) { if ((t -= w) < 0) { op = name; break; } }
+  if (multi && u() < (rule.C === 1 ? 1 : multi === 2 ? 0 : multi === 6 ? (rule.C < 4 ? 1 : 0.2) : 0.08)) op = 'partner'; // multi 2: stay at two channels. multi 6: four channels at least, and up to six
+  patterns = OPS[op](rule, patterns, u, multi === 6 ? 6 : 3);
   return patterns && { op, rule, patterns };
 }
 module.exports = { mutate, OPS };

@@ -318,7 +318,7 @@
       return lo >= hi ? [0, 0] : [lo, hi];
     }
     step() {
-      const { N, rule, fft } = this, dt = 1 / rule.T, R = Math.ceil(rule.R);
+      const { N, rule, fft } = this, dt = 1 / rule.T, R = Math.ceil(rule.R * rule.kernels.reduce((v, k) => Math.max(v, k.r), 1)); // a kernel may reach further than R
       const [lo, hi] = this.columnRange();
       // Beyond R of the support the potential is zero, so those columns can be skipped.
       let u0 = lo - R - 1, u1 = hi + R + 1;

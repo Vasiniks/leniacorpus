@@ -28,8 +28,8 @@ if (require.main === module) {
     const draw = all.map(() => Math.floor(u() * all.length)), uniq = new Set(draw), nd = grow(draw, TIPS), sets = nd.map((q) => new Set(q.I));
     nodes.forEach((q, i) => { const own = q.I.filter((j) => uniq.has(j)); let top = 0; for (const S of sets) { if (S.size < 0.5 * own.length || own.length < 0.5 * S.size) continue; let n = 0; for (const j of own) if (S.has(j)) n++; top = Math.max(top, n / (own.length + S.size - n)); } sup[i] += top / RUNS; again[i] += (top >= 0.75) / RUNS; });
   }
-  // A fork is only worth a name if both of its sides come back. Merge the ones that do not, from the finest up.
-  const KEEP = 0.5, weak = []; for (let more = true; more;) { more = false; for (const q of nodes) if (q.ch && !nodes[q.yes].ch && !nodes[q.no].ch && Math.min(sup[q.yes], sup[q.no]) < KEEP) { weak.push(q.ch); delete q.ch; more = true; } }
+  // A fork is only worth a name if both of its sides come back. Merge the ones that do not, with whatever lies below them.
+  const KEEP = 0.5, weak = []; const under = (q) => (q.ch ? 1 + under(nodes[q.yes]) + under(nodes[q.no]) : 0); nodes.forEach((q) => { if (q.ch && Math.min(sup[q.yes], sup[q.no]) < KEEP) { const n = under(q); for (let i = 0; i < n; i++) weak.push(q.ch); delete q.ch; } });
   { const keep = [], walk = (i) => { keep.push(i); if (nodes[i].ch) { walk(nodes[i].yes); walk(nodes[i].no); } }; walk(0); const to = new Map(keep.map((i, j) => [i, j])); sup = keep.map((i) => sup[i]); again = keep.map((i) => again[i]); nodes = keep.map((i) => { const q = nodes[i]; return Object.assign({ I: q.I }, i ? { up: to.get(q.up), is: q.is } : {}, q.ch ? { ch: q.ch, yes: to.get(q.yes), no: to.get(q.no) } : {}); }); }
   const tips = L.map((c) => tip(nodes, c)), nTips = nodes.filter((q) => !q.ch).length;
   // Breeding records were not used to build the key. Do offspring fall with their parent more often than chance?

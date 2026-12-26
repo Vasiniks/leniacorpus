@@ -34,6 +34,7 @@
     ['ringed', 'Multi-ring kernel', 'its first kernel has two or more rings', (t) => t.rings > 1, 'Rule and scale'],
     ['twochannel', 'Two channels', 'two channels each hold at least 3% of its mass', (t) => t.inUse === 2, 'Channels'],
     ['threechannel', 'Three channels', 'three channels each hold at least 3% of its mass', (t) => t.inUse === 3, 'Channels'],
+    ['manychannel', 'Four channels or more', 'at least four channels each hold at least 3% of its mass', (t) => t.inUse >= 4, 'Channels'],
     ['mutual', 'Channels need each other', 'run with the others held empty, no channel survives', (t) => t.partnership === 'mutual', 'Channels'],
     ['carried', 'One channel carries another', 'run with the others held empty, some channels survive and some do not', (t) => t.partnership === 'carried', 'Channels'],
     ['loose', 'Channels can part', 'every channel survives without the others, but not unchanged', (t) => t.partnership === 'loose', 'Channels'],
@@ -92,7 +93,7 @@
       for (const b of bids) if (!b.c.name && !used.has(b.word) && !taken.has(g + ' ' + b.word)) { used.add(b.word); give(b); }
       for (const c of G) if (!c.name && !(only && c !== only)) { // genus larger than the vocabulary: add a second epithet
         const mine = bids.filter((b) => b.c === c); let done = false;
-        for (const a of mine) { for (const b of mine) if (a.sense !== b.sense && !used.has(a.word + ' ' + b.word)) { used.add(a.word + ' ' + b.word); give(Object.assign({}, a, { word: a.word + ' ' + b.word, sense: a.sense + ' and ' + b.sense })); done = true; break; } if (done) break; }
+        for (const a of mine) { for (const b of mine) if (a.sense !== b.sense && !used.has(a.word + ' ' + b.word) && !taken.has(g + ' ' + a.word + ' ' + b.word)) { used.add(a.word + ' ' + b.word); give(Object.assign({}, a, { word: a.word + ' ' + b.word, sense: a.sense + ' and ' + b.sense })); done = true; break; } if (done) break; }
       }
       function give(b) { b.c.name = g + ' ' + b.word; b.c.etymology = `${b.c.genus.meaning}. ${b.word}: ${b.sense} (${b.z > 0 ? '+' : '−'}${Math.abs(b.z).toFixed(1)} SD in its ${G.length > 3 ? 'genus' : 'cohort'}).`; }
     }
@@ -111,7 +112,7 @@
   }
   /* What the channels of a creature are to each other. */
   function channelSentence(t) {
-    if (!t.layout) return ''; const n = t.inUse === 2 ? 'two' : 'three', where = { level: 'lie in the same place', nested: 'lie one inside another', beside: 'lie side by side' }[t.layout];
+    if (!t.layout) return ''; const n = ['two', 'three', 'four', 'five', 'six'][t.inUse - 2], where = { level: 'lie in the same place', nested: 'lie one inside another', beside: 'lie side by side' }[t.layout];
     return `Its ${n} channels ${where}, ${t.apart >= 0.5 ? 'with their colours kept apart' : 'with their colours mixed'}. ` + { mutual: 'None survives without the others.', carried: t.inUse === 2 ? 'One survives alone and carries the other.' : 'Not all survive alone: some are carried by the rest.', loose: 'Each survives alone, but changes.' }[t.partnership];
   }
   /* Copies the verdict of partners.js into the traits. */

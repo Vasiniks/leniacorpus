@@ -20,20 +20,20 @@ function rescaled({ rule, cells, R2, angle = 0, T2, noise = 0, seed = 1, window 
 }
 
 /* Breed one candidate from a parent and observe it. */
-function candidate({ parent, mate, seed, multi, N = 128 }) {
-  const u = core.rng(seed), child = mutate(parent, mate, u, multi);
+function candidate({ parent, mate, seed, multi, big, N = 128 }) {
+  const u = core.rng(seed), child = mutate(parent, mate, u, multi, big);
   if (!child) return { ok: false, reason: 'no child' };
   const ext = Math.max(...child.patterns.map((p) => Math.max(p.w, p.h)));
   if (ext + 2 * child.rule.R > N) return { ok: false, reason: 'too large', op: child.op };
-  const r = M.observe(child.rule, child.patterns, { N, settle: 60, window: 60 });
+  const r = M.observe(child.rule, child.patterns, { N, settle: big ? 200 : 60, window: 60 });
   const out = Object.assign(strip(r, true), { op: child.op, rule: child.rule });
-  if (multi && out.ok) { out.partners = require('../src/partners.js').study(core.normaliseRule(child.rule), core.decodeCells(out.cells)); if (out.partners.partnership === 'single' || out.partners.partnership === 'none') return { ok: false, reason: out.partners.partnership === 'single' ? 'one channel in use' : 'two creatures', op: child.op }; }
+  if (multi && out.ok) { out.partners = require('../src/partners.js').study(core.normaliseRule(child.rule), core.decodeCells(out.cells)); if (out.partners.partnership === 'single' || out.partners.partnership === 'none') return { ok: false, reason: out.partners.partnership === 'single' ? 'one channel in use' : 'two creatures', op: child.op }; if (multi === 6 && out.partners.used.length < 4) return { ok: false, reason: 'under four channels', op: child.op }; }
   return out;
 }
 module.exports = { observe, rescaled, candidate };
 const Mech = require('../src/mechanism.js');
-module.exports.study = ({ rule, cells, f = 1, noise, opt }) => {
-  const r = core.normaliseRule(rule), u = core.rng(7), R = Math.round(r.R * f), ps = core.decodeCells(cells).map((p) => (f === 1 ? p : core.resample(p, R / r.R)));
+module.exports.study = ({ rule, cells, f = 1, noise, seed = 7, opt }) => {
+  const r = core.normaliseRule(rule), u = core.rng(seed), R = Math.round(r.R * f), ps = core.decodeCells(cells).map((p) => (f === 1 ? p : core.resample(p, R / r.R)));
   if (noise) ps.forEach((p) => { p.data = Float64Array.from(p.data, (v) => (v > 0 ? Math.max(0, Math.min(1, v * (1 + noise * u.normal()))) : 0)); });
   return Mech.study(Object.assign({}, r, { R }), ps, opt);
 };

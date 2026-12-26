@@ -27,14 +27,21 @@
   }
   /* What becomes of a shot left alone: it dies, lives on as one body, or multiplies in its turn. */
   function fate(rule, ps, span = rule.T <= 2 ? 120 : 60) {
-    const N = 128, sim = new core.Sim(N, rule); ps = [].concat(ps); if (Math.max(ps[0].w, ps[0].h) > N - 5 * rule.R) return 'multiplies'; sim.place(ps); let m0 = 0; ps.forEach((p) => p.data.forEach((v) => { m0 += v; })); let g = 0;
+    ps = [].concat(ps); const N = Math.max(ps[0].w, ps[0].h) > 128 - 5 * rule.R && rule.R > 13 ? 256 : 128, sim = new core.Sim(N, rule); if (Math.max(ps[0].w, ps[0].h) > N - 5 * rule.R) return 'multiplies'; sim.place(ps); let m0 = 0; ps.forEach((p) => p.data.forEach((v) => { m0 += v; })); let g = 0;
     for (let t = 1; t <= span; t++) { while (g < Math.round(t * rule.T)) { sim.step(); g++; } if (t % 5) continue; const B = bodies(centred(sim.total(), N), N, rule.R); if (!B.length || B[0].m < 0.02 * rule.R * rule.R) return 'dies'; const m = B.reduce((a, b) => a + b.m, 0); if (B.filter((b) => b.m > 0.25 * m0).length > 1 || m > 3 * m0) return 'multiplies'; }
     return 'lives';
   }
   /* One pattern per channel, all of one size. */
   const cut = (b, As, N) => As.map((A) => { const w = b.x1 - b.x0 + 5, h = b.y1 - b.y0 + 5, data = new Float64Array(w * h); b.cells.forEach((i) => { const x = (i % N) - b.x0 + 2, y = Math.floor(i / N) - b.y0 + 2; if (x >= 0 && y >= 0 && x < w && y < h) data[y * w + x] = A[i]; }); return { w, h, data }; });
-  /* N: dish size. time: longest run. quick: give up then if nothing has happened. span: how long a shot is watched alone. */
-  function study(params, patterns, { N = 256, time = 240, quick = 40, span, probe } = {}) {
+  /* The shots of a gun with several barrels, sorted into streams by the side on which they leave: a new stream starts where 20 degrees of the rim are empty. */
+  function streams(shots) {
+    const L = shots.filter((s) => s.at !== undefined).sort((a, b) => a.at - b.at), n = L.length, out = []; if (!n) return out; let cut0 = 0, wide = -1; L.forEach((s, i) => { const d = i ? s.at - L[i - 1].at : s.at - L[n - 1].at + 2 * Math.PI; if (d > wide) { wide = d; cut0 = i; } });
+    for (let j = 0; j < n; j++) { const s = L[(cut0 + j) % n], p = L[(cut0 + j - 1 + n) % n], d = (s.at - p.at + 4 * Math.PI) % (2 * Math.PI); if (!j || d > Math.PI / 9) out.push([]); out[out.length - 1].push(s); }
+    return out.map((q) => { const t = q.map((s) => s.t).sort((a, b) => a - b), g = t.slice(1).map((v, i) => v - t[i]); return { shots: q.length, angle: Math.atan2(mean(q.map((s) => Math.sin(s.at))), mean(q.map((s) => Math.cos(s.at)))), interval: g.length ? mean(g) : 0, jitter: g.length > 1 ? cv(g) : Infinity, last: t[t.length - 1] }; });
+  }
+  /* barrels: how many streams the pattern is built to fire. Each is then judged by itself, because after a disturbance they need not reach the edge at the same moment; the worst of them counts.
+     N: dish size. time: longest run. quick: give up then if nothing has happened. span: how long a shot is watched alone. */
+  function study(params, patterns, { N = 256, time = 240, quick = 40, span, probe, barrels } = {}) {
     const rule = core.normaliseRule(params); 
     const sim = new core.Sim(N, rule), R = rule.R, T = rule.T; if (!sim.vacuumStable) return { kind: 'none', why: 'empty space is unstable' };
     if (Math.max(patterns[0].w, patterns[0].h) > N - 4 * R) return { kind: 'none', why: 'too big' }; sim.place(patterns);
@@ -44,7 +51,7 @@
     for (let t = 0; t <= time; t += dt) {
       let B = bodies(sim.total(), N, R); if (!B.length || B[0].m < 0.02 * R * R) return { kind: 'none', why: 'extinct', shots: shots.length };
       const M = B[0]; if (near(M) && Math.max(M.x1 - M.x0, M.y1 - M.y0) > 0.6 * N) { filled = true; }
-      if (!filled) for (const b of B.slice(1)) if (near(b)) { shots.push({ t, m: b.m / M.m, p: cut(b, sim.A, N) }); wipe(b); b.gone = true; }
+      if (!filled) for (const b of B.slice(1)) if (near(b)) { shots.push({ t, m: b.m / M.m, p: cut(b, sim.A, N), at: Math.atan2(b.y - N / 2, b.x - N / 2) }); wipe(b); b.gone = true; }
       B = B.filter((b) => !b.gone);
       if (!filled && near(M)) { // it has travelled: bring it back to the middle and drop whatever would wrap round
         const sx = Math.round(N / 2 - (M.x0 + M.x1) / 2), sy = Math.round(N / 2 - (M.y0 + M.y1) / 2), from = sim.A.map((A) => A.slice()); moved[0] -= sx; moved[1] -= sy;
@@ -66,7 +73,7 @@
     if (shots.length >= K.SHOTS && !filled) {
       const src = log.filter((l) => l.t >= vol[0]), q = src.length >> 1;
       out.hold = Math.abs(mean(src.slice(q).map((l) => l.top)) / mean(src.slice(0, q).map((l) => l.top)) - 1); out.volleys = vol.length;
-      if (gaps.length >= 3) { out.interval = mean(gaps); out.jitter = cv(gaps); if (firing() && out.hold <= K.HOLD && z.t > 1.5 * vol[0]) { out.speed = v; out.shot = mean(shots.map((s) => s.m));
+      if (gaps.length >= 3) { out.interval = mean(gaps); out.jitter = cv(gaps); if (barrels > 1) { const q = streams(shots); out.streams = q.map((s) => ({ shots: s.shots, angle: +((s.angle * 180) / Math.PI).toFixed(1), interval: +s.interval.toFixed(2), jitter: +s.jitter.toFixed(4) })); out.jitter = q.length === barrels ? Math.max(...q.map((s) => s.jitter)) : 1; out.interval = mean(q.map((s) => s.interval)); } if (firing() && out.hold <= K.HOLD && z.t > 1.5 * vol[0]) { out.speed = v; out.shot = mean(shots.map((s) => s.m));
         const n = fates();
         out.kind = n('multiplies') >= 2 ? 'replicator' : v > 0.05 && shots.some((s) => s.left) ? 'puffer' : out.jitter <= K.REGULAR ? 'gun' : 'emitter'; out.shotsLive = n('lives') >= n('dies'); if (out.kind === 'replicator') { delete out.interval; delete out.jitter; delete out.speed; out.budding = true; } return out; } }
       out.why = 'stops'; delete out.interval; delete out.jitter;

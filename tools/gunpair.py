@@ -4,11 +4,12 @@
    Each coupling kernel is balanced to add exactly nothing where the source is not felt, so a glider that gets away obeys its own rule.
    Time here runs at the glider's own pace: one step is 1/5. The source runs `slow` times slower. gunpair-check.js turns that into an ordinary rule,
    with T = 5 / (1 + h1 + h2) and a brake: a kernel so broad that it adds nothing and only takes up weight in the source's average."""
-import sys, time, json, numpy as np, mlx.core as mx
+import os, sys, time, json, numpy as np, mlx.core as mx
 secs, seed, ROUND = float(sys.argv[1]), int(sys.argv[2]), 'round' in sys.argv  # round: only sources that swim in circles, whose body is copied into the glider's channel
-N, R, T, B, UNITS, WARM = 160 if ROUND else 128, 13, 5, 96 if ROUND else 128, 260, 40
+R = int(os.environ.get('GRID', 13)); FINE = R / 13  # GRID=20 draws everything on a grid about 1.5 times as fine
+N, T, B, UNITS, WARM = int((160 if ROUND else 128) * (1 if R == 13 else np.ceil(FINE * 8) / 8)), 5, 96 if ROUND else 128, 260, 40
 TIE = 3 * np.sqrt(1 - .5 ** .25)  # m = TIE * s makes the growth at zero exactly zero
-rng = np.random.default_rng(seed); parts = json.load(open('work/gunparts.json')); S = parts['sources']; G = [g for g in parts['gliders'] if g['mass'] < 260]; FAST = [i for i, g in enumerate(G) if g['v'] > .18]; BEAT = np.array([x['beat'] for x in S]) + .01; BEAT = np.minimum(BEAT, .1) * np.where([x['period'] > 0 for x in S], 2, 1); BEAT = np.array([float('round' in x) for x in S]) if ROUND else BEAT * [float('round' not in x) for x in S]; BEAT = BEAT / BEAT.sum(); out = f'work/gunpair-{seed}.json'
+rng = np.random.default_rng(seed); parts = json.load(open('work/gunparts.json')); S = parts['sources']; G = [g for g in parts['gliders'] if g['mass'] < 260]; [g.update(mass=g['mass'] * FINE ** 2) for g in G]; FAST = [i for i, g in enumerate(G) if g['v'] > .18]; BEAT = np.array([x['beat'] for x in S]) + .01; BEAT = np.minimum(BEAT, .1) * np.where([x['period'] > 0 for x in S], 2, 1); BEAT = np.array([float('round' in x) for x in S]) if ROUND else BEAT * [float('round' not in x) for x in S]; BEAT = BEAT / BEAT.sum(); out = f'work/gunpair-{seed}.json'
 yy, xx = np.mgrid[:N, :N]; dist = np.hypot((xx + N // 2) % N - N // 2, (yy + N // 2) % N - N // 2) / R; ring = np.minimum(np.minimum(xx, N - 1 - xx), np.minimum(yy, N - 1 - yy))
 OPEN, WIDE, OUT = (mx.array(v.astype(np.float32)) for v in (ring >= 6, ring >= 16, (ring >= 16) & (np.hypot(xx - N / 2, yy - N / 2) > (3.7 if ROUND else 2.7) * R)))
 D = mx.array(dist.astype(np.float32)); e4 = lambda v: mx.array(np.asarray(v)[..., None, None].astype(np.float32))
@@ -37,8 +38,11 @@ def mix(b, a):  # (n, 2, 3) ring heights and (n, 2) sizes to (2n, bank) weights
 def bump(U, m, s, gn): return 2 * mx.square(mx.square(mx.maximum(1 - mx.square((U - m) / s) / 9, 0))) - 1 if gn == 1 else 2 * mx.exp(-mx.square((U - m) / s) / 2) - 1
 def own(p): return [(mx.fft.rfft2(kernel(k['b'], k['r'], k['kn'])), k['m'], k['s'], k['h'], k['gn']) for k in p['k']]
 def grow(F, ks, a=1, b=1): return sum(h * bump(mx.fft.irfft2(F * K, s=(N, N)), m * a, s * b, gn) for K, m, s, h, gn in ks)
+def finer(P):  # the same body with more cells, by the same rule as resample() in src/core.js: the middle stays the middle
+    h, w = (max(1, round(v * FINE)) + 2 for v in P.shape); y, x = ((np.arange(n) - (n - 1) / 2) / FINE + (m - 1) / 2 for n, m in zip((h, w), P.shape)); Q = np.pad(P, 1); y, x = np.clip(y + 1, 0, P.shape[0] + 1), np.clip(x + 1, 0, P.shape[1] + 1); a, b = np.minimum(y.astype(int), P.shape[0]), np.minimum(x.astype(int), P.shape[1]); f, g = (y - a)[:, None], (x - b)[None]
+    return ((1 - f) * ((1 - g) * Q[a][:, b] + g * Q[a][:, b + 1]) + f * ((1 - g) * Q[a + 1][:, b] + g * Q[a + 1][:, b + 1])).astype(np.float32)
 def put(p, y=N / 2, x=N / 2, turn=0, flip=False):
-    P = np.array(p['P'], np.float32).reshape(p['h'], p['w']); P = np.rot90(P, turn); P = P[::-1] if flip else P; A = np.zeros((N, N), np.float32)
+    P = np.array(p['P'], np.float32).reshape(p['h'], p['w']); P = finer(P) if R != 13 else P; P = np.rot90(P, turn); P = P[::-1] if flip else P; A = np.zeros((N, N), np.float32)
     a, b = np.clip(int(y - P.shape[0] / 2), 0, N - P.shape[0]), np.clip(int(x - P.shape[1] / 2), 0, N - P.shape[1]); A[a:a + P.shape[0], b:b + P.shape[1]] = P; return A
 def begin(g):  # an empty dish, or a glider or two near the source. Large random patches fill the dish under many glider rules, with or without a source
     A = np.zeros((B, N, N), np.float32)

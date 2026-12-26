@@ -1,6 +1,6 @@
 /* Parts for tools/gunpair.py: creatures that hold their place and keep a beat (sources), creatures that swim in small circles (also sources, marked round), and creatures that travel straight (gliders).
    node tools/gunparts.js   Writes work/gunparts.json, everything redrawn at R = 13, T = 10. */
-// With the word anvils it only adds creatures that sit still and keep one form, for tools/gunstamp.py.
+// With the word clock it writes work/gunclock-parts.json for tools/gunclock.py. With the word anvils it only adds creatures that sit still and keep one form, for tools/gunstamp.py.
 const fs = require('fs'), path = require('path'), core = require('../src/core.js'), { creatures } = require('../data/multichannel.js'), R0 = 13;
 const one = creatures.filter((c) => c.traits && c.rule.R > 4 && c.rule.T >= 5 && c.rule.T <= 20 && c.rule.kernels.length <= 3 && c.rule.kernels.every((k) => !k.c[0] && !k.c[1] && k.gn < 3 && k.kn < 3));
 const part = (c, f) => { const p = core.resample(core.decodeCells(c.cells)[0], (f * R0) / c.rule.R), h = c.rule.kernels.reduce((a, k) => a + k.h, 0); return { id: c.id, name: c.name, f, period: c.traits.period, spin: c.traits.spin, movement: c.traits.movement, w: p.w, h: p.h, P: Array.from(p.data, (v) => +v.toFixed(3)), k: c.rule.kernels.map((k) => ({ b: k.b, m: k.m, s: k.s, h: k.h / h, r: k.r * f, kn: k.kn, gn: k.gn })) }; };
@@ -16,6 +16,15 @@ if (process.argv[2] === 'anvils') {
   const f = path.join(__dirname, '../work/gunparts.json'), all = JSON.parse(fs.readFileSync(f)), seen = {}; all.anvils = [];
   for (const c of one.filter((c) => c.traits.movement === 'stationary' && c.traits.massCV < 0.004 && c.traits.mass < 4)) { const k = c.name.split(' ')[0]; if ((seen[k] = (seen[k] || 0) + 1) > 2) continue; const p = part(c, 1), l = lives(p, false); if (l && l.beat < 0.004) all.anvils.push(Object.assign(p, l)); if (all.anvils.length >= 30) break; }
   fs.writeFileSync(f, JSON.stringify(all)); all.anvils.forEach((s) => console.log('A', s.id, s.name, s.mass.toFixed(0), s.beat.toFixed(4))); process.exit();
+}
+if (process.argv[2] === 'still') { // every still creature small enough to be a stencil, for `python3 tools/gunclock.py hold`, which keeps those that never drift
+  const L = one.filter((c) => c.traits.movement === 'stationary' && c.traits.massCV < 0.01 && c.traits.gyradius < 1.3).map((c) => part(c, 1)).filter((p) => Math.max(p.w, p.h) <= 58); fs.writeFileSync(path.join(__dirname, '../work/gunclock-still.json'), JSON.stringify(L)); console.log(L.length, 'to test'); process.exit();
+}
+if (process.argv[2] === 'clock') { // for tools/gunclock.py: still creatures as stencils, and creatures that beat in place as clocks
+  const seen = {}, out = { stills: [], clocks: [] }, f = path.join(__dirname, '../work/gunclock-parts.json');
+  for (const c of one.filter((c) => c.traits.movement === 'stationary' && c.traits.massCV < 0.01 && c.traits.gyradius < 1.1)) { const k = c.name.split(' ')[0]; if ((seen[k] = (seen[k] || 0) + 1) > 3) continue; const p = part(c, 1), l = lives(p, false); if (l && l.beat < 0.01) out.stills.push(Object.assign(p, l)); }
+  for (const c of one.filter((c) => c.traits.movement === 'stationary' && c.traits.period && c.traits.massCV > 0.01)) for (const g of [0.7, 1]) { const p = part(c, g), l = lives(p, false); if (l && l.beat > 0.01) out.clocks.push(Object.assign(p, l)); }
+  fs.writeFileSync(f, JSON.stringify(out)); console.log(out.stills.length, 'stencils', out.clocks.length, 'clocks'); out.clocks.forEach((s) => console.log('C', s.id, s.f, s.name, 'beat', s.beat.toFixed(3), 'every', s.period)); process.exit();
 }
 const take = (list, n) => { const seen = {}; return list.filter((c) => { const k = c.name.split(' ')[0]; return (seen[k] = (seen[k] || 0) + 1) <= 2; }).slice(0, n); }, out = { sources: [], gliders: [] };
 for (const c of take(one.filter((c) => /spinning|stationary/.test(c.traits.movement) && (c.traits.period || c.traits.movement === 'spinning' || c.traits.massCV > 0.01)), 150)) { const p = part(c, 1), l = lives(p, false); if (l) out.sources.push(Object.assign(p, l)); }

@@ -33,6 +33,8 @@
     const inCompany = run(rule, ps, all, used.map((c) => [c])), alone = used.map((c, i) => { const r = run(rule, ps, [c], [[c]])[0]; return !r.lives ? r.why : same(inCompany[i], r) ? 'same' : 'altered'; });
     const alive = alone.filter((a) => a === 'same' || a === 'altered').length, out = { channels: C, used, share, alone, partnership: !alive ? 'mutual' : alive < used.length ? 'carried' : alone.every((a) => a === 'same') ? 'none' : 'loose', layout: layout(ps, used) };
     if (used.length === 3) { out.without = used.map((c) => { const rest = used.filter((x) => x !== c), a = run(rule, ps, all, [rest])[0], b = run(rule, ps, all.filter((x) => x !== c), [rest])[0]; return !b.lives ? b.why : same(a, b) ? 'same' : 'altered'; }); if (out.partnership === 'none' && out.without.some((w) => w !== 'same')) out.partnership = 'loose'; }
+    // Four channels or more could be two creatures of several channels each. Try every way to part them in two: if both halves live on unchanged without the other, it is not one creature.
+    if (used.length > 3) { const keeps = (g) => { const a = run(rule, ps, all, [g])[0], b = run(rule, ps, g, [g])[0]; return b.lives && same(a, b); }; let parts = false; for (let bits = 1; bits < 1 << (used.length - 1) && !parts; bits++) { const g = used.filter((c, i) => (bits >> i) & 1), h = used.filter((c, i) => !((bits >> i) & 1)), [few, many] = g.length < h.length ? [g, h] : [h, g]; parts = keeps(few) && keeps(many); } out.parts = parts; if (parts) out.partnership = 'none'; else if (out.partnership === 'none') out.partnership = 'loose'; }
     return out;
   }
   return { K, study };

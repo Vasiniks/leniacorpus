@@ -29,7 +29,7 @@
     spreader: { one: 'spreader', many: 'Spreaders', rule: 'One body that expands in every direction and fills the plane.' },
   };
   function mechSentence(c) {
-    const m = c.mech, f = describe.f2; if (m.kind === 'expander') return `Fired ${m.shots} bodies in ${m.time.toLocaleString('en')} time units, at uneven intervals, while its mass grew ${f(m.growth)}-fold. Most of the shots tested live on.`; if (m.kind === 'puffer') return `Travels at ${f(m.speed)} R per time unit and left ${m.shots} bodies behind in ${m.time} time units.`; if (m.interval) return `Fires every ${f(m.interval)} time units${m.jitter > 0.15 ? ' on average, unevenly' : ''}. What it fires ${m.shotsLive ? 'lives on' : 'soon dies'}. Seen ${m.volleys} times in ${m.time} time units.`;
+    const m = c.mech, f = describe.f2; if (m.kind === 'expander') return `Fired ${m.shots} bodies in ${m.time.toLocaleString('en')} time units, at uneven intervals, while its mass grew ${f(m.growth)}-fold. Most of the shots tested live on.`; if (m.kind === 'puffer') return `Travels at ${f(m.speed)} R per time unit and left ${m.shots} bodies behind in ${m.time} time units.`; if (m.interval) return `Fires every ${f(m.interval)} time units${m.jitter > 0.15 ? ' on average, unevenly' : ''}${m.streams ? `, ${['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][m.streams.length] || m.streams.length} gliders at a time` : ''}. What it fires ${m.shotsLive ? 'lives on' : 'soon dies'}. Seen ${m.streams ? Math.min(...m.streams.map((s) => s.shots)) : m.volleys} times in ${m.time.toLocaleString('en')} time units.`;
     return m.kind === 'replicator' ? m.budding ? `Threw off ${m.shots} bodies in ${m.time} time units, and most of those tested multiplied in turn.` : `Reached ${m.bodies} separate bodies in ${m.time} time units.` : `Mass grew ${f(m.growth)}-fold in ${m.time} time units, as size to the power ${f(m.dimension)}.`;
   }
   const cat = { base: data.creatures.concat(MX.items), mine: store.get(), get all() { return cat.mine.concat(cat.base); } };
@@ -38,6 +38,8 @@
   const href = (c) => '#c-' + linkId(c);
   const tagInfo = new Map(describe.TAGS.map((t) => [t.key, t]));
   tagInfo.set('scalefree', { key: 'scalefree', label: 'Same at every size', rule: 'lives and keeps its measurements at every size tested', group: 'Rule and scale' });
+  tagInfo.set('fleeting', { key: 'fleeting', label: 'Does not last', rule: 'dies, spreads, divides or changes size within 1,000 time units', group: 'Rhythm' });
+  const fadeSentence = (c) => { const f = c.fades, n = f.at; return `It does not last: ${{ dies: `it dies after about ${n} time units`, spreads: `it spreads without limit after about ${n} time units`, divides: 'it comes apart within 1,000 time units', changes: `it changes into something else after about ${n} time units` }[f.why]}.`; };
   const SOURCES = { chan: 'Chan\'s directory', found: 'Found by Chan, named here', corpus: 'New in Leniacorpus', mine: 'Your specimens' };
   const family = (c) => (c.path && c.path[2] ? c.path[2].replace(/^[A-Z][a-z]? (?=[A-Z])/, '') : 'Unplaced');
 
@@ -50,13 +52,13 @@
     grey: ['Grey', 'ddd ccc bbb aaa 999 888 777 666 555 444 111', '0ff 09f 7bf', [[0.15, 0.45, 0.85], [0.9, 0.35, 0.1], [0.3, 0.65, 0.3]]],
   };
   const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), short = (s) => s.split(' ').map((c) => [...c].map((d) => parseInt(d, 16) * 17));
-  const PALETTES = {};
-  for (const k in CHAN) { const [label, ramp, marks, chan] = CHAN[k], col = short(ramp), lut = new Uint8Array(1024); for (let i = 0; i < 256; i++) lut.set([...col[i === 255 ? 10 : Math.min(9, Math.floor(i / 25.5))], 255], i * 4); PALETTES[k] = { label, steps: 10, lut, zero: [1, 1, 1], marks: short(marks).map((c) => c.map((v) => v / 255)), chan }; }
+  const MORE = [[0.35, 0.72, 0.25], [0.95, 0.5, 0.15], [0.5, 0.42, 0.42]], PALETTES = {}; // channels 4 to 6
+  for (const k in CHAN) { const [label, ramp, marks, chan] = CHAN[k], col = short(ramp), lut = new Uint8Array(1024); for (let i = 0; i < 256; i++) lut.set([...col[i === 255 ? 10 : Math.min(9, Math.floor(i / 25.5))], 255], i * 4); PALETTES[k] = { label, steps: 10, lut, zero: [1, 1, 1], marks: short(marks).map((c) => c.map((v) => v / 255)), chan: chan.concat(MORE) }; }
   for (const [k, label, stops, chan] of [
     ['slide', 'Stained slide, smooth ramp', [[0, '#f6f7fb'], [0.1, '#f9e3ea'], [0.32, '#ee9db6'], [0.55, '#d4476f'], [0.76, '#74328c'], [1, '#231b45']], [[0.29, 0.23, 0.62], [0.88, 0.33, 0.5], [0.1, 0.6, 0.62]]],
     ['dark', 'Dark field, smooth ramp', [[0, '#0c0a1e'], [0.2, '#2c2168'], [0.45, '#8a3c97'], [0.7, '#ea7288'], [0.88, '#ffd0a6'], [1, '#fffaf0']], [[0.4, 0.35, 0.95], [0.95, 0.4, 0.55], [0.15, 0.75, 0.75]]]]) {
     const lut = new Uint8Array(1024); for (let i = 0; i < 256; i++) { const v = i / 255; let j = 1; while (j < stops.length - 1 && v > stops[j][0]) j++; const [p, P] = stops[j - 1], [q, Q] = stops[j], f = (v - p) / (q - p), A = hex(P), B = hex(Q); for (let c = 0; c < 3; c++) lut[i * 4 + c] = Math.round(A[c] + (B[c] - A[c]) * f); lut[i * 4 + 3] = 255; }
-    PALETTES[k] = { label, steps: 0, lut, zero: [0, 1, 2].map((c) => lut[c] / 255), marks: short(CHAN.blue[2]).map((c) => c.map((v) => v / 255)), chan };
+    PALETTES[k] = { label, steps: 0, lut, zero: [0, 1, 2].map((c) => lut[c] / 255), marks: short(CHAN.blue[2]).map((c) => c.map((v) => v / 255)), chan: chan.concat(MORE) };
   }
   /* Pattern -> small canvas, one pixel per cell; the empty background is transparent. */
   function raster(cells, only) { // `only`: show one channel, in its own colour and in its true place
@@ -109,6 +111,6 @@
   const tagChip = (key, extra) => { const t = tagInfo.get(key); return h('a.chip', Object.assign({ href: '#directory-' + key, title: t.rule }, extra), t.label); };
   const pct = (v) => Math.round(v * 100) + '%';
 
-  LC.ui = { clade, KINDS, mechSentence, $, $$, h, cat, store, byId, linkId, href, tagInfo, SOURCES, family, PALETTES, plate, extentR, showTip, hideTip, toast, hoverCard, segmented, tagChip, pct };
+  LC.ui = { fadeSentence, clade, KINDS, mechSentence, $, $$, h, cat, store, byId, linkId, href, tagInfo, SOURCES, family, PALETTES, plate, extentR, showTip, hideTip, toast, hoverCard, segmented, tagChip, pct };
   LC.views = {};
 })();
